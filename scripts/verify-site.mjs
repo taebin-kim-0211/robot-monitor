@@ -54,8 +54,10 @@ if (!failures.length) {
   }
   const quantum = JSON.parse(read("data/quantum-snapshot.json"));
   const ids = new Set(quantum.stocks.map(stock => stock.id));
-  // The upstream quantum page can add members independently of this robot monitor.
-  check(quantum.stocks.length >= 59 && ids.size === quantum.stocks.length && ids.has("005930") && ids.has("064400")
+  // Upstream narrowed this page on Dec 9; keep supporting the bundled fallback snapshot.
+  const currentQuantum = ids.size === 36 && !ids.has("005930") && !ids.has("066570") && ids.has("115500");
+  const bundledQuantum = ids.size === 59 && ids.has("005930") && ids.has("064400");
+  check((currentQuantum || bundledQuantum) && ids.size === quantum.stocks.length
     && quantum.stocks.every(stock=>/^[0-9A-Z]{6}$/.test(stock.id)), "양자보안 구성 오류");
   check(quantum.stocks.every(stock => stock.kind === "KR" && stock.name && /^https?:/.test(stock.evidence)), "양자보안 근거 누락");
   check(quantum.stocks.filter(stock => stock.q?.p > 0).length >= Math.ceil(ids.size * 0.95), "양자보안 시세 부족");
