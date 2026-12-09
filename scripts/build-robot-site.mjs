@@ -183,9 +183,11 @@ const entries=async dir=>(await readdir(dir,{withFileTypes:true})).flatMap(e=>e.
 const js=[...(await entries(out)),...(await entries(new URL('lib/',out)))].filter(p=>p.pathname.endsWith('.js'));
 const hash=createHash('sha256');for(const file of [...js,...(await entries(out)).filter(p=>p.pathname.endsWith('.css'))]) hash.update(await readFile(file));
 const revision=hash.digest('hex').slice(0,12);
+const robotMark=await readFile(new URL('../public/robot-mark.svg',import.meta.url),'utf8');
 for(const file of [...js,...(await entries(out)).filter(p=>/\.html$/.test(p.pathname))]) {
   let text=await readFile(file,'utf8');
   if(file.pathname.endsWith('.html')) {
+    text=text.replace(/(<a\b[^>]*class="brand"[^>]*>\s*)<svg\b[\s\S]*?<\/svg>/,(_,brand)=>brand+robotMark);
     const current=file.pathname.split('/').at(-1);
     const navigation=[['index','종목'],['autonomy','자율주행'],['market-alerts','시장경보'],['news','뉴스'],
       ['market-composition','시총 구성'],['events','주요 이벤트'],['positions','밸류체인'],['manufacturers','완성로봇사별']];

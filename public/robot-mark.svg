@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="robot-brand-mark" width="26" height="28" viewBox="0 0 32 34" fill="none" aria-hidden="true" focusable="false">
+  <g stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+    <path d="M8 14 4 16v10l5 2m15-14 4 2v10l-5 2" fill="var(--surface-2, #1b232c)"/>
+    <path d="m10 9 4-2h4l4 2 3 7v10l-6 5h-6l-6-5V16z" fill="var(--surface-2, #1b232c)"/>
+    <path d="m10 16 6 1 6-1-1 9-5 4-5-4z" fill="var(--canvas, #0e1318)"/>
+    <path d="m8 20 4 3v5l-5-3m17-5-4 3v5l5-3" fill="currentColor" fill-opacity=".22"/>
+  </g>
+  <path d="m3 3 12 9-1 4-6-3zm26 0-12 9 1 4 6-3z" fill="var(--accent, #f2b84b)"/>
+  <path d="m14 9 2-2 2 2-1 7h-2z" fill="currentColor"/>
+  <path d="m10 18 5 1v2l-5-1zm12 0-5 1v2l5-1z" fill="var(--good, #4fd19a)"/>
+  <path d="m16 21-2 3h4z" fill="currentColor"/>
+  <path d="M14 26h4v3l-2 2-2-2z" fill="var(--up, #ff6b7a)"/>
+</svg>
