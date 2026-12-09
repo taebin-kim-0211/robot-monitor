@@ -41,7 +41,13 @@ jobs:
       - name: Apply dedicated AWS quote feed
         run: node scripts/apply-site-overrides.mjs
       - name: Verify snapshot
-        run: node scripts/verify-site.mjs dist --public
+        run: |
+          if ! node scripts/verify-site.mjs dist --public; then
+            echo 'The refreshed upstream snapshot did not pass validation. Restoring the bundled verified snapshot.' >> "$GITHUB_STEP_SUMMARY"
+            python -m zipfile -e site-snapshot.zip dist
+            node scripts/apply-site-overrides.mjs
+            node scripts/verify-site.mjs dist --public
+          fi
       - name: Build independent robot stock universe
         run: node scripts/build-robot-site.mjs
       - name: Check shared market-warning rules and robot feed
