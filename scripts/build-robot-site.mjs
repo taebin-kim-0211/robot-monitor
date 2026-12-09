@@ -70,7 +70,7 @@ const snapshot={generatedAt:now.toISOString(),source:'네이버 금융',universe
 await write('data/snapshot.json',snapshot);
 await write('data/members.json',members);
 await write('data/meta.json',{builtAt:now.toISOString(),stockScores:'data/stock-scores.json',domesticMarket:'data/domestic-market.json',
-  live:{url:'data/live.json',interval:75000,relayConfig:'https://taebin-kim-0211.github.io/cybersecurity-monitor/data/relay.json'}});
+  live:{url:'data/live.json',interval:75000,relayConfig:'https://taebin-kim-0211.github.io/robot-monitor/data/relay.json'}});
 await write('data/live.json',{asOf:now.toISOString(),source:'로봇 종목 스냅샷',q:Object.fromEntries(stocks.map(s=>[s.id,[s.q.p,s.q.chg,s.q.cap,s.q.capKrw,s.q.tv,s.q.at,s.q.st]])),idx:indexQuotes});
 await write('data/stock-scores.json',{});
 await write('data/issue-banner.json',[]);

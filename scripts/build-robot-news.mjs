@@ -7,7 +7,7 @@ import {mergeRobotNews,robotTitleKey} from '../public/lib/robot-news.js';
 export async function buildRobotNews(out){
   const {news}=JSON.parse(await readFile(new URL('../data/robot-content.json',import.meta.url),'utf8'));
   const [previous,live]=await Promise.all([
-    getJson('https://taebin-kim-0211.github.io/cybersecurity-monitor/robot/data/robot-news.json',{attempts:1}).catch(()=>null),
+    getJson('https://taebin-kim-0211.github.io/robot-monitor/robot/data/robot-news.json',{attempts:1}).catch(()=>null),
     getJson('https://54-116-244-40.sslip.io/live.json?robotNews=1',{attempts:1}).catch(()=>null)
   ]);
   const result=await collectRobotNews(previous);

@@ -2,7 +2,7 @@
 
 2026-12-09 키움 인증, 국내 및 미국 체결 수신, AWS 상시 서비스, HTTPS 인증서, GitHub Pages 연결을 완료했습니다. 공개 사이트에서 전용 서버의 출처와 LIVE 표시를 확인했습니다.
 
-- 사이트: https://taebin-kim-0211.github.io/cybersecurity-monitor/
+- 사이트: https://taebin-kim-0211.github.io/robot-monitor/
 - 시세: https://54-116-244-40.sslip.io/live.json
 - 수집 대상: 보안주와 양자보안의 중복을 제거한 109개 종목. 일본 종목은 네이버 시세를 사용합니다.
 - 국내 및 미국: 키움 WebSocket 체결 우선, 화면은 2초마다 확인. 네이버 기준 시세·지수·일본 시세는 10초마다 수집합니다. 수신되지 않은 종목은 네이버 값으로 보완합니다.

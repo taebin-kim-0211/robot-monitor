@@ -1,6 +1,6 @@
 # Robot monitor
 
-Public path: `https://taebin-kim-0211.github.io/cybersecurity-monitor/robot/`
+Public path: `https://taebin-kim-0211.github.io/robot-monitor/robot/`
 
 ## Current scope
 

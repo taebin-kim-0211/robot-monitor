@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 const root = new URL('../dist/',import.meta.url);
 const metaPath = new URL('data/meta.json',root);
 const meta = JSON.parse(await readFile(metaPath,'utf8'));
-meta.live.relayConfig = 'https://taebin-kim-0211.github.io/cybersecurity-monitor/data/relay.json';
+meta.live.relayConfig = 'https://taebin-kim-0211.github.io/robot-monitor/data/relay.json';
 await writeFile(metaPath,JSON.stringify(meta));
 await writeFile(new URL('data/relay.json',root),JSON.stringify({url:'https://54-116-244-40.sslip.io/live.json'}));
 const relay = await readFile(new URL('../public/lib/relay.js',import.meta.url),'utf8');
