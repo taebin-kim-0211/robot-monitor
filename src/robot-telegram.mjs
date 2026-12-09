@@ -4,6 +4,7 @@ import {homedir} from 'node:os';
 import {createHash} from 'node:crypto';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {activeRobotNewsAlerts} from '../public/lib/robot-news.js';
+import {needsKoreanHeadline,validKoreanHeadline,translateRobotHeadline} from './robot-headline-translations.mjs';
 
 const expectedBot='taebin_robot_space_bot';
 export function validTelegramConfig(value){
@@ -18,9 +19,10 @@ export async function readTelegramConfig(path=join(homedir(),'.config/cybersecur
 }
 export function telegramNewsText(alert){
   const time=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(alert.date));
-  return `🤖 로봇 뉴스 | ${alert.region==='KR'?'국내':'해외'} · ${String(alert.category||'로봇').slice(0,40)}\n\n${String(alert.title).slice(0,700)}\n\n${String(alert.source||'').slice(0,80)} · ${time} KST\n${alert.url}`.slice(0,4096);
+  return `🤖 로봇 뉴스 | ${alert.region==='KR'?'국내':'해외'} · ${String(alert.category||'로봇').slice(0,40)}\n\n${String(alert.titleKo||alert.title).slice(0,1400)}\n\n${String(alert.source||'').slice(0,80)} · ${time} KST\n${alert.url}`.slice(0,4096);
 }
 export async function sendTelegramNews(config,alert,{request=fetch}={}){
+  if(needsKoreanHeadline(alert.title)&&!validKoreanHeadline(alert.titleKo))return {status:'retry',after:300};
   try{
     const response=await request(`https://api.telegram.org/bot${config.token}/sendMessage`,{
       method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(12000),
@@ -36,8 +38,8 @@ export async function sendTelegramNews(config,alert,{request=fetch}={}){
 }
 
 export class RobotTelegramNotifier {
-  constructor({directory,loadConfig=readTelegramConfig,request=fetch,clock=Date.now,wait=sleep,log=()=>{}}){
-    this.directory=directory;this.path=join(directory,'telegram-delivery.json');this.loadConfig=loadConfig;this.request=request;this.clock=clock;this.wait=wait;this.log=log;this.state=null;this.running=false;
+  constructor({directory,loadConfig=readTelegramConfig,request=fetch,translate=translateRobotHeadline,clock=Date.now,wait=sleep,log=()=>{}}){
+    this.directory=directory;this.path=join(directory,'telegram-delivery.json');this.loadConfig=loadConfig;this.request=request;this.translate=translate;this.clock=clock;this.wait=wait;this.log=log;this.state=null;this.running=false;
   }
   async save(){await writeFile(this.path+'.tmp',JSON.stringify(this.state),{mode:0o600});await rename(this.path+'.tmp',this.path);}
   async update(news){
@@ -59,11 +61,23 @@ export class RobotTelegramNotifier {
       }
       await this.save();
       if(this.state.nextAllowed>now)return;
-      let delivered=0;
+      let delivered=0,attempted=0;
       for(const [id,item] of Object.entries(this.state.pending).sort((a,b)=>Date.parse(a[1].alert.detectedAt)-Date.parse(b[1].alert.detectedAt))){
-        if(delivered>=5)break;
+        if(attempted>=5)break;
         // A restart after an ambiguous send must not duplicate a possibly delivered message.
         if(item.state!=='ready'||item.next>this.clock())continue;
+        attempted++;
+        if(needsKoreanHeadline(item.alert.title)&&!validKoreanHeadline(item.alert.titleKo)){
+          let korean=null;
+          try{korean=await this.translate(item.alert.title);}catch{}
+          if(!validKoreanHeadline(korean)){
+            item.next=this.clock()+300000;
+            await this.save();
+            this.log('Robot Telegram: Korean headline unavailable; article queued for retry.');
+            continue;
+          }
+          item.alert={...item.alert,titleKo:korean.trim()};
+        }
         item.state='sending';await this.save();
         const result=await sendTelegramNews(config,item.alert,{request:this.request});
         if(result.status==='sent'){this.state.sent[id]=this.clock();delete this.state.pending[id];delivered++;}

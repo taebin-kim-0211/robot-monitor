@@ -4,6 +4,7 @@ import {mkdtemp,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {RobotTelegramNotifier,sendTelegramNews,validTelegramConfig} from '../src/robot-telegram.mjs';
+import {needsKoreanHeadline,translateRobotHeadline} from '../src/robot-headline-translations.mjs';
 const now=Date.parse('2026-12-09T14:00:00Z');
 const config={token:'12345:fake_abcdefghijklmnopqrstuvwxyz',chatId:'1234',botUsername:'taebin_robot_space_bot',enabledSince:new Date(now).toISOString()};
 const article=(id,time=now)=>({id,title:'로봇 양산 기사 '+id,source:'공식 발표',url:'https://example.com/'+id,date:new Date(time).toISOString(),detectedAt:new Date(time).toISOString(),region:'KR',category:'휴머노이드'});
@@ -35,4 +36,52 @@ test('missing private credentials keep Telegram disabled',async()=>{
  const directory=await mkdtemp(join(tmpdir(),'robot-telegram-disabled-'));
  await new RobotTelegramNotifier({directory,loadConfig:async()=>null,request:async()=>{throw Error('must not send');}}).update({alerts:[article('a')]});
  await assert.rejects(readFile(join(directory,'telegram-delivery.json')),{code:'ENOENT'});
+});
+
+test('public title translation combines sentences and leaves Korean titles untouched',async()=>{
+ const original='Tesla expands Optimus production. Orders reach 1,000 units.';
+ let calls=0;
+ const request=async(url,options)=>{
+  calls++;const parsed=new URL(url);
+  assert.equal(parsed.origin,'https://translate.googleapis.com');assert.equal(parsed.searchParams.get('q'),original);
+  assert.equal(parsed.searchParams.get('tl'),'ko');assert.equal(options.body,undefined);
+  return {ok:true,json:async()=>[[['테슬라, 옵티머스 생산 확대. '],['수주 1,000대 달성.']],null,'en']};
+ };
+ assert.equal(await translateRobotHeadline(original,{request}),'테슬라, 옵티머스 생산 확대. 수주 1,000대 달성.');
+ assert.equal(await translateRobotHeadline('Tesla 로봇 생산 확대',{request}),'Tesla 로봇 생산 확대');
+ assert.equal(calls,1);assert.equal(needsKoreanHeadline(original),true);
+ assert.equal(await translateRobotHeadline(original,{request:async()=>({ok:true,json:async()=>[[['Untranslated text']]]})}),null);
+ assert.equal(await translateRobotHeadline(original,{request:async()=>{throw Error('unavailable');}}),null);
+});
+
+test('English messages require a Korean title before any Telegram request',async()=>{
+ let called=false;
+ const result=await sendTelegramNews(config,{...article('en'),title:'Robot production expands'},{request:async()=>{called=true;}});
+ assert.equal(called,false);assert.equal(result.status,'retry');
+});
+
+test('translation outages queue English articles without blocking Korean articles, then recover after restart',async()=>{
+ const directory=await mkdtemp(join(tmpdir(),'robot-telegram-translation-'));let clock=now,translations=0;const texts=[];
+ const english={...article('en'),title:'Tesla expands Optimus production',region:'GL'};
+ const options={directory,loadConfig:async()=>config,clock:()=>clock,wait:async()=>{},
+  translate:async()=>{translations++;return translations===1?null:'테슬라, 옵티머스 생산 확대';},
+  request:async(url,request)=>{texts.push(JSON.parse(request.body).text);return {ok:true,json:async()=>({ok:true,result:{message_id:texts.length}})};}};
+ const data={alerts:[english,article('kr')]};
+ let notifier=new RobotTelegramNotifier(options);await notifier.update(data);await notifier.update(data);
+ assert.equal(translations,1);assert.equal(texts.length,1);assert.ok(texts[0].includes('/kr'));
+ clock+=301000;notifier=new RobotTelegramNotifier(options);await notifier.update(data);
+ assert.equal(texts.length,2);assert.ok(texts[1].includes('테슬라, 옵티머스 생산 확대'));
+ assert.ok(!texts[1].includes(english.title));assert.ok(texts[1].includes(english.url));
+ await new RobotTelegramNotifier(options).update(data);assert.equal(texts.length,2);
+});
+
+test('translated titles persist through Telegram rate limits and restart',async()=>{
+ const directory=await mkdtemp(join(tmpdir(),'robot-telegram-translated-retry-'));let clock=now,translations=0,calls=0;
+ const options={directory,loadConfig:async()=>config,clock:()=>clock,wait:async()=>{},
+  translate:async()=>{translations++;return '로봇 생산 확대';},
+  request:async()=>{calls++;return calls===1?{ok:false,json:async()=>({ok:false,error_code:429,parameters:{retry_after:60}})}:{ok:true,json:async()=>({ok:true,result:{message_id:1}})};}};
+ const data={alerts:[{...article('en'),title:'Robot production expands'}]};
+ await new RobotTelegramNotifier(options).update(data);
+ clock+=61000;await new RobotTelegramNotifier(options).update(data);
+ assert.equal(calls,2);assert.equal(translations,1);
 });
