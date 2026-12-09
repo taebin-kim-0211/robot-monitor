@@ -31,8 +31,9 @@ export function publicQuotes(payload, ids, now = Date.now()) {
   }
   const preIds = Object.keys(q).filter(id => /^\d{6}$/.test(id) && q[id][6] !== "OPEN");
   const nxtPre = selectNxtPremarket(payload.nxtPre, preIds, now);
-  return { asOf: payload.asOf, q, idx, quoteSources, usExt, ...(nxtPre ? { nxtPre } : {}),
-    source: kiwoom ? "국내 키움 실시간, 해외 네이버 10초" : "네이버 금융 10초 갱신" };
+  const marketSuccessAt = Object.fromEntries(['KR','US','JP'].filter(k=>Number.isFinite(Date.parse(payload.marketSuccessAt?.[k]))).map(k=>[k,payload.marketSuccessAt[k]]));
+  return { asOf: payload.asOf, q, idx, quoteSources, usExt, marketSuccessAt, ...(nxtPre ? { nxtPre } : {}),
+    source: kiwoom ? payload.feed.provider === 'kiwoom-direct' ? "키움 국내·미국 실시간 + 네이버 기준값 10초" : "국내 키움 실시간, 해외 네이버 10초" : "네이버 금융 10초 갱신" };
 }
 
 function sectorQuote(value) {

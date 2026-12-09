@@ -129,7 +129,7 @@ export class KiwoomClient {
     return run;
   }
 
-  async connectQuotes(selection, { onTick = () => {}, onState = () => {}, signal, handshakeMs = 20000 } = {}) {
+  async connectQuotes(selection, { onTick = () => {}, onState = () => {}, onActivity = () => {}, signal, handshakeMs = 20000 } = {}) {
     const registration = quoteRegistration(selection);
     const token = await this.authenticate();
     if (signal?.aborted) throw new Error('Quote connection cancelled.');
@@ -150,6 +150,7 @@ export class KiwoomClient {
       socket.onmessage = event => {
         let data;
         try { data = JSON.parse(event.data); } catch { return; }
+        onActivity();
         if (data.trnm === 'PING') { socket.send(JSON.stringify(data)); return; }
         if (data.trnm === 'LOGIN') {
           if (Number(data.return_code) !== 0) { fail(data.return_code); return; }

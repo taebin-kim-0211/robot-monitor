@@ -1,0 +1,14 @@
+54-116-244-40.sslip.io {
+    encode gzip
+    header X-Content-Type-Options nosniff
+    @quotes {
+        path /live.json
+        method GET
+    }
+    handle @quotes {
+        reverse_proxy 127.0.0.1:8790
+    }
+    handle {
+        respond "Not found" 404
+    }
+}

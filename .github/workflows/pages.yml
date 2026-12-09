@@ -37,6 +37,8 @@ jobs:
       - name: Report retained snapshot
         if: steps.refresh.outcome == 'failure'
         run: echo 'Upstream refresh was unavailable. Deploying the included verified snapshot; see its displayed data timestamps.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Apply dedicated AWS quote feed
+        run: node scripts/apply-site-overrides.mjs
       - name: Verify snapshot
         run: node scripts/verify-site.mjs dist --public
       - uses: actions/configure-pages@v5
