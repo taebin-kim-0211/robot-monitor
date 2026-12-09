@@ -1,0 +1,4 @@
+[
+  {"id":"TSLA","code":"TSLA.O","name":"테슬라","nameEn":"Tesla","kind":"GL","market":"NASDAQ","country":"US","cur":"USD","seg":"robot","historyFrom":"2010-06-29","desc":"Optimus 휴머노이드·자율주행","url":"https://m.stock.naver.com/worldstock/stock/TSLA.O/total"},
+  {"id":"AGLT","code":"AGLT.O","name":"애질리티 로보틱스","nameEn":"Agility Robotics","kind":"GL","market":"NASDAQ","country":"US","cur":"USD","seg":"robot","historyFrom":"2026-11-05","desc":"Digit 휴머노이드·물류 자동화","url":"https://m.stock.naver.com/worldstock/stock/AGLT.O/total","listingSource":"https://www.agilityrobotics.com/content/agility-becomes-first-u-s-publicly-listed-pure-play-humanoid-robotics-company-begins-trading-today-on-nasdaq-as-aglt"}
+]

@@ -67,8 +67,9 @@ export function loadTrackedUniverse() {
 export function loadServiceUniverse() {
   const universe = loadTrackedUniverse();
   const robot = JSON.parse(readFileSync(new URL('../data/robot-members.json',import.meta.url),'utf8'));
+  const overseas = JSON.parse(readFileSync(new URL('../data/robot-overseas.json',import.meta.url),'utf8'));
   const ids = new Set(universe.stocks.map(s=>s.id));
   return { ...universe, stocks: [...universe.stocks, ...robot.stocks.filter(s=>!ids.has(s.id)).map(s=>({
     ...s, code:s.id,kind:'KR',market:'KRX',cur:'KRW',country:'KR',seg:'robot',
-  }))] };
+  })), ...overseas.filter(s=>!ids.has(s.id))] };
 }
