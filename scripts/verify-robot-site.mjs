@@ -20,6 +20,8 @@ assert.ok(foreign.bars.filter(b=>b.date<'2026-11-05').every(b=>b.constituents.AG
 assert.equal(sectors.groups[1].name,'해외 로봇주');
 assert.ok(sectors.stocks.AGLT.history[0].date>='2026-11-05');
 assert.ok(sectors.stocks.AGLT.history.length>10);
+const aglt=snapshot.stocks.find(s=>s.id==='AGLT');
+assert.ok(!aglt.f||aglt.f.ym>='2026-11','Do not show predecessor SPAC financials as Agility results');
 assert.ok(snapshot.fx.USD>0);
 assert.deepEqual(read('stock-scores.json'),{});
 assert.equal(read('financials.json'),null);

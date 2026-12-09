@@ -23,3 +23,10 @@ export function historicalMarket(stocks, histories, dates) {
 export function filterStockHistory(stock, history) {
   return history.filter(p=>(!stock.historyFrom||p.date>=stock.historyFrom));
 }
+
+// A merged SPAC's earlier accounts are not the operating robot company's results.
+export function filterStockFinance(stock, finance) {
+  if (!finance || !stock.financeFrom) return finance;
+  const indices=finance.periods.flatMap((p,i)=>p.ym>=stock.financeFrom?[i]:[]);
+  return {...finance,...Object.fromEntries(['periods','rev','op','ni'].map(key=>[key,indices.map(i=>finance[key][i])]))};
+}

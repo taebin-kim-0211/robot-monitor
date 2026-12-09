@@ -1,5 +1,4 @@
 import {esc,initTheme,loadJson,fmtEok,fmtPct,signClass,fmtKst} from './common.js';
-import {startQuoteFeed} from './lib/quote-feed.js';
 initTheme();
 const root=document.querySelector('#robot-page'),page=root.dataset.page;
 const money=n=>n==null?'—':fmtEok(n)+'원';
@@ -26,7 +25,7 @@ if(page==='positions'){
   }root.addEventListener('click',e=>{const b=e.target.closest('[data-events]');if(b){filter=b.dataset.events;draw();}});draw();
 } else if(page==='news') {
   const news=await loadJson('data/robot-news.json');let region='ALL',category='전체',query='',limit=60;
-  root.innerHTML=`<h1>로봇 뉴스</h1><p class="robot-intro">산업용 로봇·휴머노이드·핵심부품 뉴스. 기사 제목을 누르면 원문을 엽니다. 자동 수집 확인 ${fmtKst(news.checkedAt,false)} KST${news.feeds.some(f=>!f.ok)?' · 일부 소스 수집 지연':''}.</p><div class="robot-news-tools"><div class="seg-switch" role="group" aria-label="뉴스 지역">${[['ALL','전체'],['KR','국내'],['GL','해외']].map(([id,name])=>`<button data-region="${id}" aria-pressed="${region===id}">${name}</button>`).join('')}</div><label>분류 <select id="news-category">${['전체','휴머노이드','산업용·자동화','부품','자율주행'].map(t=>`<option>${t}</option>`).join('')}</select></label><input type="search" id="news-search" aria-label="로봇 뉴스 검색" placeholder="기업·키워드 검색"></div><p id="news-count" role="status"></p><div id="robot-news-list"></div><button id="news-more" class="robot-more">더 보기</button>`;
+  root.innerHTML=`<h1>로봇 뉴스</h1><p class="robot-intro">산업용 로봇·휴머노이드·핵심부품 뉴스. 기사 제목을 누르면 원문을 엽니다. 자동 수집 확인 ${fmtKst(news.checkedAt)} KST${news.feeds.some(f=>!f.ok)?' · 일부 소스 수집 지연':''}.</p><div class="robot-news-tools"><div class="seg-switch" role="group" aria-label="뉴스 지역">${[['ALL','전체'],['KR','국내'],['GL','해외']].map(([id,name])=>`<button data-region="${id}" aria-pressed="${region===id}">${name}</button>`).join('')}</div><label>분류 <select id="news-category">${['전체','휴머노이드','산업용·자동화','부품','자율주행'].map(t=>`<option>${t}</option>`).join('')}</select></label><input type="search" id="news-search" aria-label="로봇 뉴스 검색" placeholder="기업·키워드 검색"></div><p id="news-count" role="status"></p><div id="robot-news-list"></div><button id="news-more" class="robot-more">더 보기</button>`;
   function draw(){const items=news.items.filter(i=>(region==='ALL'||i.region===region)&&(category==='전체'||i.category===category)&&[i.title,i.summary,i.source].join(' ').toLowerCase().includes(query.toLowerCase()));
     root.querySelector('#news-count').textContent=`${items.length}건 · 발행일 최신순`;
     root.querySelector('#robot-news-list').innerHTML=items.slice(0,limit).map(i=>`<article class="robot-news-item"><div class="robot-news-meta">${esc(i.date.slice(0,10))} · ${esc(i.source)} · ${i.region==='KR'?'국내':'해외'} <span>${esc(i.category)}</span></div><h2><a href="${safeLink(i.url)}" target="_blank" rel="noopener">${esc(i.title)} ↗</a></h2>${i.summary?`<p>${esc(i.summary)}</p>`:''}</article>`).join('')||'<p class="empty">조건에 맞는 로봇 뉴스가 없습니다.</p>';

@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { getJson, fetchRealtime, fetchDaily, fetchFinance, fetchIndexRealtime, mapLimit } from '../src/naver.mjs';
 import { returnBases, financeMetrics, normalizeQuote } from '../public/lib/calc.js';
 import { krxDate } from '../public/lib/sector-index.js';
-import { historicalMarket,filterStockHistory } from '../src/robot-history.mjs';
+import { historicalMarket,filterStockHistory,filterStockFinance } from '../src/robot-history.mjs';
 import { buildRobotNews } from './build-robot-news.mjs';
 
 const root = new URL('../dist/',import.meta.url), out = new URL('robot/',root);
@@ -57,7 +57,9 @@ const globalDetails=await mapLimit(overseas,2,async s=>({history:filterStockHist
 for(let i=0;i<overseas.length;i++) {
   const member=overseas[i],q=globalQuotes[member.code],detail=globalDetails[i].value;
   if(!(q?.p>0&&q.cap>0&&q.capKrw>0)||!detail?.history.length)throw new Error(`Missing overseas quote/cap/history: ${member.id}`);
-  stocks.push({...member,q,b:returnBases(detail.history,q.at.slice(0,10)),f:detail.finance?{...financeMetrics(detail.finance),unit:'USD'}:null});
+  const finance=filterStockFinance(member,detail.finance);
+  const metrics=finance?financeMetrics(finance):null;
+  stocks.push({...member,q,b:returnBases(detail.history,q.at.slice(0,10)),f:metrics?{...metrics,unit:'USD'}:null});
 }
 const indexQuotes=await fetchIndexRealtime('KR',['KOSPI','KOSDAQ']);
 indexQuotes.IXIC=(await fetchIndexRealtime('GL',['.IXIC']))['.IXIC'];
@@ -127,6 +129,7 @@ home=home.replace('<main>','<main><p class="robot-scope">국내 로봇주 54종�
 await write('index.html',home);
 let sectors=rename(await source('sectors.js')).replace('rank ? `${ranked.length}개 섹터 중','ranked.length > 1 && rank ? `${ranked.length}개 섹터 중');
 sectors=sectors.replace("const all=data.benchmarks[0].history.map(p=>p.date);", "const lastCommon=data.benchmarks.map(b=>b.history.at(-1).date).sort()[0]; const all=[...new Set(data.benchmarks.flatMap(b=>b.history.map(p=>p.date)))].filter(d=>d<=lastCommon).sort();");
+sectors=sectors.replace('b.history.filter(p=>p.date>=dates[0])','b.history.filter(p=>p.date>=dates[0]&&p.date<=dates.at(-1))');
 sectors=sectors.replace("['security','semi','bio','robot']","['security','overseas']");
 sectors=sectors.replace('시작일 미상장 종목은 제외.', '시작일 미상장 종목과 AGLT 합병 전 구간은 제외. 해외 수익률은 USD 기준이며 국내·해외 비교는 양쪽 종가가 확보된 날짜까지 표시.');
 await write('sectors.js',sectors);
@@ -136,7 +139,9 @@ activity=activity.replace(/과거 시총은 현재 시총과 현재가로 역산
 activity=activity.replaceAll('3년 시총 구성 보기','전체 시총 구성 보기');
 await write('market-activity.js',activity);
 let composition=rename(await source('market-composition.js'));
-composition=composition.replaceAll('1년 최저','조회 구간 최저').replaceAll('1년 최고','조회 구간 최고');
+composition=composition.replace('[1, 2, 3, 4, 6].find','[1, 2, 3, 4, 6, 12, 24, 36, 60, 120].find').replace('?? 6;','?? 120;');
+composition=composition.replace('(Number(points[index].date.slice(5, 7)) - 1) % every','(Number(points[index].date.slice(0, 4)) * 12 + Number(points[index].date.slice(5, 7)) - 1) % every');
+composition=composition.replace('const year = !order ||','const year = every >= 12 ? "" : !order ||').replace('label: monthly ?','label: monthly && every >= 12 ? date.slice(0, 4) : monthly ?');
 composition=composition.replace('const trillions =', 'const shareNumber = value => value.toLocaleString("ko-KR", { maximumFractionDigits: value < 1 ? 2 : 1 });\nconst trillions =')
   .replace(/number\((tile\.weight|item\.weight|weight)\)/g,'shareNumber($1)');
 composition=composition.replace('current?.constituents && current.date > last.date ? [...history.bars, current] : history.bars','current?.constituents ? [...history.bars.filter(p=>p.date<current.date), current] : history.bars');
@@ -154,7 +159,7 @@ await write('market-composition.js',composition);
 let compositionHtml=rename(await source('market-composition.html'));
 compositionHtml=compositionHtml.replace(/최근 3년간[^<]+/,'국내·해외 로봇주의 시총 추이와 기업별 비중을 조회합니다. 전체 버튼으로 수집 가능한 과거 구간을 볼 수 있습니다.');
 compositionHtml=compositionHtml.replace('<p id="composition-status"','<div class="robot-region-links"><a data-robot-market="KR" href="market-composition.html">국내 로봇주</a><a data-robot-market="GL" href="market-composition.html?market=GL">해외 로봇주</a></div><p id="composition-status"');
-compositionHtml=compositionHtml.replace('class="kosdaq-share"','class="kosdaq-share" hidden').replaceAll('1년 최고','조회 구간 최고').replaceAll('1년 최저','조회 구간 최저').replaceAll('1년 추이','조회 구간 추이');
+compositionHtml=compositionHtml.replace('class="kosdaq-share"','class="kosdaq-share" hidden');
 compositionHtml=compositionHtml.replace(/<p class="composition-source">[\s\S]*?<\/p>/,'<p class="composition-source">기업 전체 시총 기준. 과거 시총은 현재 주식수와 수정종가로 복원한 추정치이며 당시 증자·감자 등 주식수 변동은 미반영합니다. 해외 원화 시총은 현재 환율 고정. 상장 전과 AGLT 합병 전 구간은 제외하며, 당시 상장된 현재 목록의 종목만 합산합니다. 따라서 종목 편입 효과가 포함되며 투자 수익률은 첫 화면의 수익률 비교를 이용하세요.</p>');
 await write('market-composition.html',compositionHtml);
 const header=home.match(/<header class="top">[\s\S]*?<\/header>/)[0].replace('aria-current="page"','').replace('불러오는 중','자료 구성 예정');
