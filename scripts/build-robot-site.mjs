@@ -39,7 +39,7 @@ const details = await mapLimit(members.stocks,4,async stock=>{
 const stocks = members.stocks.map((member,i)=>{
   const row=raw[member.id], detail=details[i].value;
   if (!detail?.history?.length) throw new Error(`Missing price history: ${member.name}`);
-  const exchange=String(row.stockExchangeType?.code||row.stockExchangeType?.name||'');
+  const exchange=String(row.stockExchangeType?.name||row.stockExchangeType?.code||'');
   const market=/KOSDAQ/i.test(exchange)?'KOSDAQ':/KOSPI/i.test(exchange)?'KOSPI':null;
   if (!market) throw new Error(`Unknown market: ${member.id} ${exchange}`);
   return {...member,kind:'KR',code:member.id,market,country:'KR',cur:'KRW',seg:'robot',desc:'사용자 지정 로봇 관심종목',
