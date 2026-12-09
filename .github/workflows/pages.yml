@@ -1,0 +1,48 @@
+name: Publish cybersecurity monitor
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '47 */3 * * *'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unpack verified original snapshot
+        run: python -m zipfile -e site-snapshot.zip dist
+      - name: Refresh original public pages and data
+        id: refresh
+        continue-on-error: true
+        run: node scripts/sync-public-site.mjs
+      - name: Report retained snapshot
+        if: steps.refresh.outcome == 'failure'
+        run: echo 'Upstream refresh was unavailable. Deploying the included verified snapshot; see its displayed data timestamps.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify snapshot
+        run: node scripts/verify-site.mjs dist --public
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

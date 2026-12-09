@@ -1,0 +1,96 @@
+.events-page main { max-width:1050px; margin:auto; padding:28px clamp(16px,4vw,48px) 64px; }
+.events-page .intro { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 20px; margin-bottom:16px; }
+.events-page .intro h2 { font-size:clamp(23px,3vw,30px); }
+.events-page .intro p,.events-page .empty { color:var(--muted); }
+.event-categories { display:flex; gap:22px; border-bottom:1px solid var(--line-strong); }
+.event-categories a { padding:8px 2px; color:var(--muted); font-size:16px; font-weight:700; }
+.event-categories a[aria-current] { color:var(--ink); border-bottom:3px solid var(--accent); }
+.period { margin-top:28px; }
+.period h3 { font-size:17px; color:var(--brand); padding:7px 0; border-bottom:1px solid var(--line-strong); }
+.period ul { list-style:none; padding:0; margin:0; }
+.period li { display:grid; grid-template-columns:82px minmax(0,1fr); gap:16px; border-bottom:1px solid var(--line); padding:19px 12px; }
+.when { font-size:15px; font-weight:700; font-variant-numeric:tabular-nums; }
+.event-status { font-size:13px; font-weight:650; color:var(--brand); }
+.period h4 { font-size:18px; margin:4px 0 6px; line-height:1.42; word-break:keep-all; }
+.period p, .event-analysis dd { max-inline-size:92ch; font-size:15px; line-height:1.58; margin:0; word-break:keep-all; overflow-wrap:anywhere; }
+.period li > div:last-child { min-width:0; }
+.event-analysis { display:grid; gap:7px; margin:12px 0 10px; }
+.event-analysis > div, .consortia dl > div { display:grid; grid-template-columns:102px minmax(0,1fr); gap:12px; }
+.event-analysis dt, .consortia dt { font-size:13px; font-weight:650; color:var(--brand); padding-top:2px; }
+.event-analysis dd strong { font-weight:700; }
+.sources { display:flex; align-items:baseline; gap:18px; margin-top:9px; font-size:13px; }
+.sources summary, .consortia summary { cursor:pointer; color:var(--muted); width:fit-content; }
+.sources summary:hover, .consortia summary:hover { color:var(--brand); }
+.source-links { display:flex; flex-wrap:wrap; column-gap:15px; row-gap:5px; margin:7px 0 1px; }
+.sources a { color:var(--muted); text-decoration:underline; text-underline-offset:3px; }
+.consortia { margin:10px 0; font-size:14px; }
+.consortia summary { color:var(--brand); }
+.consortia dl { margin:7px 0 12px; }
+.consortia dl > div { grid-template-columns:145px minmax(0,1fr); border-bottom:1px solid var(--line); padding:6px 0; }
+.consortia dd { margin:0; line-height:1.55; word-break:keep-all; overflow-wrap:anywhere; }
+.empty { margin:30px 0; font-size:16px; }
+@media (max-width:700px) {
+  .period li { grid-template-columns:64px minmax(0,1fr); gap:8px; padding-inline:6px; }
+}
+@media (max-width:540px) {
+  .period li { grid-template-columns:1fr; gap:0; position:relative; padding:15px 6px; }
+  .period .when { position:absolute; top:15px; left:6px; font-size:13px; }
+  .event-status { margin-left:70px; }
+  .event-analysis > div, .consortia dl > div { grid-template-columns:1fr; gap:1px; }
+  .event-analysis { gap:8px; }
+  .event-analysis dt { padding:0; }
+}
+
+.rating-guide { display:flex; flex-wrap:wrap; gap:3px 16px; padding:12px 0; margin:0; color:var(--muted); font-size:13px; border-bottom:1px solid var(--line); }
+.rating-guide strong { color:var(--ink); }
+.event-rating { margin-left:9px; color:var(--accent); font-size:14px; letter-spacing:1px; white-space:nowrap; }
+@media(max-width:640px){ .rating-guide { column-gap:10px; } .rating-guide strong { width:100%; } }
+
+#overview { margin:22px 0 6px; }
+#overview > h3, .detail-heading { font-size:19px; margin:0 0 12px; }
+.calendar { width:100%; table-layout:fixed; border-collapse:collapse; background:var(--surface); font-size:14px; }
+.calendar th, .calendar td { text-align:left; vertical-align:middle; padding:7px 10px; }
+.calendar thead { color:var(--muted); background:var(--surface-2); border-block:1px solid var(--line-strong); }
+.calendar th:nth-child(1) { width:10%; }
+.calendar th:nth-child(2) { width:8%; }
+.calendar th:nth-child(3) { width:33%; }
+.calendar th:nth-child(4) { width:14%; }
+.calendar th[scope="rowgroup"] { color:var(--brand); background:var(--surface-3); font-size:13px; border-top:1px solid var(--line-strong); padding-block:5px; }
+.calendar-row { cursor:pointer; border-bottom:1px solid var(--line); }
+.calendar-row:hover, .calendar-row:focus-within { background:var(--surface-2); }
+.calendar-row td { overflow-wrap:anywhere; word-break:keep-all; }
+.calendar-row td:first-child { font-variant-numeric:tabular-nums; color:var(--muted); }
+.calendar-row a { font-weight:650; scroll-margin-top:30px; }
+.calendar-row a:hover { color:var(--brand); }
+.calendar-row .event-rating { margin:0; }
+.sector-label { display:inline-block; padding:2px 6px; border-radius:3px; font-size:12.5px; color:var(--brand); background:color-mix(in srgb,var(--brand) 10%,var(--surface)); }
+.calendar-row td:last-child { font-size:13px; }
+@media (min-width:701px) and (max-width:900px) {
+  .calendar th, .calendar td { padding-inline:6px; }
+  .calendar thead th { white-space:nowrap; }
+}
+@media (max-width:700px) {
+  .calendar, .calendar tbody { display:block; }
+  .calendar thead { display:block; }
+  .calendar thead tr { display:grid; grid-template-columns:66px auto auto 1fr; gap:2px 8px; padding:6px 8px; }
+  .calendar thead th { width:auto; padding:0; white-space:nowrap; font-size:12px; }
+  .calendar thead th:first-child { grid-area:1 / 1; }
+  .calendar thead th:nth-child(2) { grid-area:2 / 1; }
+  .calendar thead th:nth-child(3) { grid-area:1 / 2 / 2 / 5; }
+  .calendar thead th:nth-child(4) { grid-area:2 / 2; }
+  .calendar thead th:nth-child(5) { grid-area:2 / 3 / 3 / 5; }
+  .calendar tbody > tr:first-child, .calendar th[scope="rowgroup"] { display:block; width:auto; }
+  .calendar .calendar-row { display:grid; grid-template-columns:66px minmax(0,1fr); align-items:start; gap:3px 8px; padding:8px; }
+  .calendar-row td { padding:0; }
+  .calendar-row td:first-child { grid-area:1 / 1; font-size:13px; }
+  .calendar-row td:nth-child(2) { grid-area:2 / 1; }
+  .calendar-row td:nth-child(3) { grid-area:1 / 2; }
+  .calendar-row td:nth-child(4) { grid-area:2 / 2; }
+  .calendar-row td:last-child { grid-area:3 / 2; color:var(--muted); }
+  .calendar-row td:last-child::before { content:"관련　"; font-weight:650; }
+}
+.detail-heading { margin:25px 0 0; }
+.detail-heading + .period { margin-top:10px; }
+.period li:target { background:var(--surface-2); box-shadow:inset 3px 0 var(--accent); }
+.period li[id] { scroll-margin-top:12px; }
+.period .back-to-overview { display:inline-block; flex-shrink:0; color:var(--brand); }

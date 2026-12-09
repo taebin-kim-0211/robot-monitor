@@ -1,0 +1,139 @@
+name: Build and deploy
+
+# 3시간마다 시세 스냅샷, 분기 재무, 헤드라인을 다시 받아 GitHub Pages에 배포한다.
+# 헤드라인 보관분과 직전 스냅샷은 data 브랜치(단일 커밋)에 둔다. 무료 스케줄러는 지연될 수 있다.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 */3 * * *"
+    - cron: "40 7 * * 1-5"  # 16:40 KST, after the scheduled KRX close.
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.retry_deployment.outputs.page_url || steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scripts/translation-requirements.txt
+      - name: Cache English to Korean headline model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub/models--eskara1398--opus-mt-tc-big-en-ko-ct2
+          key: opus-en-ko-c4722b722b477acb3635059af5e7aa0fc1769084
+      - name: Install headline translator
+        run: python -m pip install -r scripts/translation-requirements.txt exchange-calendars
+      - name: Verify translated headline quantities
+        run: python -m unittest discover -s test -p test_headline_quantities.py
+      - name: Unit tests
+        run: node --test
+      - name: Restore state from data branch
+        run: |
+          mkdir -p state _site/data
+          if git ls-remote --exit-code --heads origin data >/dev/null; then
+            git fetch --depth=1 origin data
+            git show FETCH_HEAD:news.json > state/news.json
+            if git cat-file -e FETCH_HEAD:news-archive 2>/dev/null; then
+              git archive FETCH_HEAD news-archive | tar -x -C state
+            fi
+            git show FETCH_HEAD:snapshot.json > state/snapshot.json || rm -f state/snapshot.json
+            git show FETCH_HEAD:breach-coverage.json > state/breach-coverage.json || rm -f state/breach-coverage.json
+            git show FETCH_HEAD:incident-log.json > state/incident-log.json || rm -f state/incident-log.json
+            git show FETCH_HEAD:ransomware-days.json > state/ransomware-days.json || rm -f state/ransomware-days.json
+            git show FETCH_HEAD:defillama-hacks.json > state/defillama-hacks.json || rm -f state/defillama-hacks.json
+            git show FETCH_HEAD:short-balance.json > state/short-balance.json || rm -f state/short-balance.json
+            git show FETCH_HEAD:kosdaq-market.json > _site/data/kosdaq-market.json || rm -f _site/data/kosdaq-market.json
+            git show FETCH_HEAD:kosdaq-sector-caps.json > _site/data/kosdaq-sector-caps.json || rm -f _site/data/kosdaq-sector-caps.json
+          else
+            echo "data 브랜치 없음, 빈 상태로 시작"
+          fi
+      - name: Build snapshot
+        run: node scripts/build-data.mjs --prev state/snapshot.json
+      - name: Refresh KRX market warning data
+        run: |
+          if git fetch --depth=1 origin market-warning-notices; then
+            git show FETCH_HEAD:notices.json > state/market-warning-notices.json || rm -f state/market-warning-notices.json
+          fi
+          node scripts/build-market-warnings.mjs --notices state/market-warning-notices.json
+      - name: Refresh KRX net short balances
+        run: node scripts/build-short-balance.mjs --prev state/short-balance.json
+      - name: Restore domestic financials
+        run: |
+          if git ls-remote --exit-code --heads origin financials >/dev/null; then
+            git fetch --depth=1 origin financials
+            git show FETCH_HEAD:financials.json > data/financials.json
+          fi
+      - name: Fetch headlines
+        run: node scripts/fetch-news.mjs --state state/news.json
+      - name: Build incident page data
+        run: node scripts/build-incidents.mjs --state state
+      - name: Build sector baskets
+        run: node scripts/build-sectors.mjs
+      - name: Assemble site
+        run: node scripts/build-site.mjs
+      - name: Build closing KOSDAQ sector market caps
+        run: |
+          python -m pip install duckdb==1.5.0
+          python scripts/build-kosdaq-sector-caps.py --market _site/data/kosdaq-market.json --out _site/data/kosdaq-sector-caps.json
+      - name: Verify assembled site
+        run: node scripts/verify-site.mjs _site --public
+      - name: Save state to data branch
+        run: node scripts/save-state.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Wait for Pages artifact visibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          node --input-type=module <<'NODE'
+          const url = `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}/artifacts`;
+          for (let attempt = 0; attempt < 20; attempt++) {
+            const response = await fetch(url, {headers: {Authorization: `Bearer ${process.env.GH_TOKEN}`, Accept: 'application/vnd.github+json'}});
+            if (!response.ok) throw new Error(`Artifact lookup failed: HTTP ${response.status}`);
+            const {artifacts} = await response.json();
+            if (artifacts.filter(a => a.name === process.env.ARTIFACT_NAME && !a.expired).length === 1) {
+              console.log('Pages artifact is visible');
+              process.exit(0);
+            }
+            await new Promise(resolve => setTimeout(resolve, 3000));
+          }
+          throw new Error('Pages artifact was not visible within 60 seconds');
+          NODE
+      - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Wait before retrying Pages deployment
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 12
+      - id: retry_deployment
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}

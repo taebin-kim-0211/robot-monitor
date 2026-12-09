@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko" data-default-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>국내 보안주 시총 구성 | 사이버보안 모니터</title>
+<link rel="icon" href="data:,">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="market-composition.css">
+</head>
+<body class="reading composition-page">
+<header class="top">
+  <a class="brand" href="index.html" aria-label="사이버보안 모니터 첫 화면">
+    <svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 1 2 4v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m6.5 11 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>사이버보안 모니터</span>
+  </a>
+  <nav aria-label="페이지">
+    <a href="index.html">종목</a>
+    <a href="news.html">뉴스</a>
+    <a href="market-composition.html" aria-current="page">시총 구성</a>
+    <a href="events.html">주요 이벤트</a>
+    <a href="positions.html">밸류체인</a>
+  </nav>
+  <div class="status"><button type="button" class="theme-btn" data-theme-toggle>라이트 모드</button></div>
+  <span class="company-name" lang="en">Capital Research &amp; FOEM Invest</span>
+</header>
+<main>
+  <header class="composition-intro">
+    <h1>국내 보안주 시총 구성</h1>
+    <p>최근 3년간 보안주 시가총액과 기업별 비중을 조회합니다.</p>
+  </header>
+  <p id="composition-status" role="status">시총 이력을 불러오는 중입니다.</p>
+  <div id="market-composition" hidden>
+    <section class="composition-chart-panel" aria-labelledby="composition-trend">
+      <div class="composition-toolbar">
+        <h2 id="composition-trend">시가총액 추이와 구성</h2>
+        <div class="composition-range" role="group" aria-label="차트 표시 기간"></div>
+      </div>
+      <div class="composition-summary">
+        <div><span data-compose-status>조회일 합산 시총</span><strong data-compose-total class="num"></strong></div>
+        <dl class="composition-extremes">
+          <div><dt>1년 최고</dt><dd data-compose-high class="num"></dd></div>
+          <div><dt>1년 최저</dt><dd data-compose-low class="num"></dd></div>
+        </dl>
+        <div class="composition-dates">
+          <label>조회일 <input type="date" data-compose-date></label>
+        </div>
+      </div>
+      <section class="kosdaq-share" aria-labelledby="kosdaq-share-label" data-compose-kosdaq>
+        <div class="kosdaq-share-summary">
+          <div class="kosdaq-share-metric">
+            <i class="kosdaq-swatch" aria-hidden="true"></i><h3 id="kosdaq-share-label">코스닥 내 보안주 비중</h3><strong class="num" data-kosdaq-share>–</strong>
+          </div>
+          <div class="kosdaq-share-metric kosdaq-index-metric">
+            <i class="kosdaq-swatch" aria-hidden="true"></i><span>코스닥지수</span><strong class="num" data-kosdaq-index>–</strong>
+          </div>
+          <span class="kosdaq-share-readout num" data-kosdaq-readout></span>
+          <button type="button" data-kosdaq-toggle aria-expanded="true" aria-controls="kosdaq-share-plot">비교 추이</button>
+        </div>
+        <div id="kosdaq-share-plot">
+          <div class="kosdaq-sector-controls" role="group" aria-label="시총 비중 비교 섹터">
+            <span class="kosdaq-sector-label">비교 섹터</span>
+            <button class="kosdaq-sector-button kosdaq-bio" type="button" data-kosdaq-sector="bio" aria-pressed="false" disabled><i aria-hidden="true"></i>바이오<b class="num" hidden></b></button>
+            <button class="kosdaq-sector-button kosdaq-robot" type="button" data-kosdaq-sector="robot" aria-pressed="false" disabled><i aria-hidden="true"></i>로봇<b class="num" hidden></b></button>
+            <span class="kosdaq-sector-status" data-kosdaq-sector-status></span>
+          </div>
+          <div data-kosdaq-chart></div>
+          <p>종가 기준. 코스닥지수와 전체 시총은 <a href="https://github.com/FinanceData/fdr_krx_data_cache/tree/master/data/index/year_kq11" target="_blank" rel="noopener noreferrer">KRX 시세 (FinanceData)</a>.</p>
+          <details class="kosdaq-sector-method">
+            <summary>바이오와 로봇 종목 기준</summary>
+            <p><a href="https://m.samsungfund.com/api/v1/kodex/product-pdf/2ETF63.do?gijunYMD=2026.11.12" target="_blank" rel="noopener noreferrer">KODEX 바이오</a> 구성에 의약품, 기초 의약물질 업종과 주요 사업이 신약 개발, 진단, 바이오 개발 서비스인 종목을 더했습니다.
+              <a href="https://www.samsungfund.com/api/v1/kodex/product-pdf/2ETFH5.do?gijunYMD=2026.11.27" target="_blank" rel="noopener noreferrer">KODEX 로봇액티브</a> 구성에는 로봇 완제품, 핵심 부품, 전용 제어 및 로봇 물류를 주요 사업으로 확인한 종목을 더했습니다.</p>
+            <p>11월 28일 편입 목록을 과거에도 적용하고 각 거래일의 코스닥 상장 종목만 합산합니다.
+              <a href="https://github.com/FinanceData/marcap" target="_blank" rel="noopener noreferrer">종가 시총</a> 합계를 당일 코스닥 전체 시총으로 나눕니다. 당일에는 <a href="https://finance.daum.net/domestic/all_quotes" target="_blank" rel="noopener">다음금융 정규장 종가</a>와 거래소 상장주식수로 계산하고 전체 시총과 대조합니다.
+              <a href="data/kosdaq-sector-additions.json" target="_blank" rel="noopener">추가 종목과 편입 근거</a></p>
+          </details>
+        </div>
+      </section>
+      <figure class="composition-figure">
+        <figcaption><span data-compose-trend-title>합계 시가총액과 기업별 구성 (조원)</span><small><span data-compose-period-label>최근 1년</span>, 그래프에 올리면 그 날짜의 구성, 누르면 고정</small></figcaption>
+        <div class="composition-keys" data-compose-keys aria-label="기업별 색과 조회일 비중"></div>
+        <div data-compose-chart></div>
+      </figure>
+      <figure class="composition-figure">
+        <figcaption>
+          <span>조회일 구성 <small>넓이는 그날의 시총, 색은 위 그래프와 같은 기업</small></span>
+        </figcaption>
+        <div data-compose-map></div>
+        <p class="composition-readout"><span data-compose-readout></span><button type="button" data-compose-clear hidden>전체 보기</button></p>
+      </figure>
+    </section>
+    <section class="composition-breakdown" aria-labelledby="composition-detail">
+      <header><h2 id="composition-detail">종목별 시총과 비중</h2><p data-compose-result></p></header>
+      <table class="composition-table">
+        <thead><tr><th scope="col">종목</th><th scope="col">시총 (억원)</th><th scope="col">비중</th><th scope="col">1년 추이</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="composition-source">색을 따로 주는 기업은 최근 1년 마감일 평균 시총 상위 7개사이고 나머지는 기타로 묶습니다. 표의 1년 추이는 종목마다 그 종목의 최저와 최고에 맞춥니다. 과거 시총은 현재 추적하는 종목 중 해당 거래일 코스닥 상장 종목의 종가 시총입니다. 종가 시총이 없으면 추정치로, 장중 시세는 잠정값으로 표시합니다.</p>
+    </section>
+  </div>
+</main>
+<script type="module" src="market-composition.js"></script>
+</body>
+</html>
