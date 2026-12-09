@@ -13,7 +13,8 @@ if (ids.length!==54 || new Set(ids).size!==ids.length) throw new Error('Expected
 await mkdir(new URL('data/',out),{recursive:true});
 const write = async(path,value)=>writeFile(new URL(path,out),typeof value==='string'?value:JSON.stringify(value));
 const source = async path=>readFile(new URL(path,root),'utf8');
-const now = new Date(), date = krxDate(now.toISOString());
+const now = new Date();
+let date = krxDate(now.toISOString());
 const compact = d=>d.toISOString().slice(0,10).replaceAll('-','');
 const range = {start:compact(new Date(now.getTime()-410*86400000)),end:compact(new Date(now.getTime()+86400000))};
 const raw = {};
@@ -29,6 +30,7 @@ for (const stock of members.stocks) {
 }
 console.log('Verified name/code and market cap for all 54 requested stocks.');
 const quotes = await fetchRealtime('KR',ids);
+date = Object.values(quotes).map(q=>krxDate(q.at)).filter(Boolean).sort().at(-1) || date;
 const details = await mapLimit(members.stocks,4,async stock=>{
   const [history,finance] = await Promise.all([
     fetchDaily('KR',stock.id,range),
@@ -90,6 +92,7 @@ activity=activity.replace(/과거 시총은 현재 시총과 현재가로 역산
 activity=activity.replaceAll('3년 시총 구성 보기','현재 시총 구성 보기');
 await write('market-activity.js',activity);
 let composition=rename(await source('market-composition.js'));
+composition=composition.replaceAll('1년 최저','조회 구간 최저').replaceAll('1년 최고','조회 구간 최고');
 composition=composition.replace('current?.constituents && current.date > last.date ? [...history.bars, current] : history.bars','current?.constituents ? [...history.bars.filter(p=>p.date<current.date), current] : history.bars');
 await write('market-composition.js',composition);
 let compositionHtml=rename(await source('market-composition.html'));

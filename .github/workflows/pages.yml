@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -49,6 +50,28 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Wait for uploaded artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_ARTIFACT: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          node --input-type=module <<'NODE'
+          const url = `${process.env.GITHUB_API_URL}/repos/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}/artifacts`;
+          let ready = false;
+          for (let attempt = 0; attempt < 15; attempt++) {
+            const response = await fetch(url, { headers: { authorization: `Bearer ${process.env.GH_TOKEN}`, accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(10000) });
+            if (!response.ok) throw new Error(`Artifact metadata HTTP ${response.status}`);
+            const data = await response.json();
+            ready = data.artifacts?.filter(a => a.name === process.env.PAGES_ARTIFACT && !a.expired).length === 1;
+            if (ready) break;
+            await new Promise(resolve => setTimeout(resolve, 2000));
+          }
+          if (!ready) throw new Error('Uploaded Pages artifact metadata is not available yet.');
+          console.log('Pages artifact metadata is ready.');
+          NODE
       - name: Deploy GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
