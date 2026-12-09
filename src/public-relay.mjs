@@ -53,10 +53,15 @@ export function publicSectorSnapshot(snapshot, codes) {
   return indices.KOSPI && indices.KOSDAQ && Object.keys(quotes).length ? { quotes, indices } : null;
 }
 
-export function createQuoteRelay({ getPayload, ids, getSector, getRobotAlerts, sectorCodes = [], origin = "https://naiveinvestment.github.io" }) {
+export function createQuoteRelay({ getPayload, ids, getSector, getRobotAlerts, getRobotNews, sectorCodes = [], origin = "https://naiveinvestment.github.io" }) {
   return createServer((req, res) => {
     const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Access-Control-Allow-Origin": origin, "Vary": "Origin" };
     if (req.url?.split("?")[0] !== "/live.json" || req.method !== "GET") { res.writeHead(404, headers).end('{}'); return; }
+    if (new URL(req.url, "http://localhost").searchParams.get("robotNews") === "1") {
+      const data = getRobotNews?.();
+      res.writeHead(data?.items ? 200 : 503, headers).end(JSON.stringify(data || {}));
+      return;
+    }
     if (new URL(req.url, "http://localhost").searchParams.get("robotAlerts") === "1") {
       const data = getRobotAlerts?.();
       res.writeHead(data?.marketWarnings || data?.shortHeat ? 200 : 503, headers).end(JSON.stringify(data || {}));

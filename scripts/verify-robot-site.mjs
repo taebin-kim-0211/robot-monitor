@@ -33,11 +33,17 @@ assert.ok(alertPage.includes('국내 로봇주 시장경보'));
 assert.ok(!readFileSync(new URL('../dist/robot/index.html',import.meta.url),'utf8').includes('security-alerts.js'));
 const news=read('robot-news.json');assert.ok(news.items.length>=4);
 const content=read('robot-content.json');
+assert.equal(new Set(content.events.map(e=>e.id)).size,content.events.length);
+assert.ok(content.events.every(e=>e.importance>=1&&e.importance<=3&&e.check&&e.impact&&e.sources.every(s=>/^https:\/\//.test(s.url))));
+assert.ok(news.items.some(i=>i.curated));
 const allowed=new Set(snapshot.stocks.map(s=>s.id));
 for(const groups of [...Object.values(content.valueChains),content.autonomy])for(const g of groups)for(const id of g.ids)assert.ok(allowed.has(id),`Unknown classified stock ${id}`);
 for(const page of ['index','autonomy','news','events','positions','manufacturers','market-composition']){
  const html=readFileSync(new URL('../dist/robot/'+page+'.html',import.meta.url),'utf8');
  assert.ok(html.includes('완성로봇사별')&&html.includes('자율주행'));
  assert.ok(!html.includes('양자보안'));
+ assert.ok(html.includes('robot-news-alerts.js'));
+ assert.ok(!html.includes('src="security-alerts.js'));
 }
+for(const file of ['robot-news-page.js','robot-events-page.js','robot-news-alerts.js','lib/robot-news.js','lib/robot-news-feed.js'])assert.ok(readFileSync(new URL('../dist/robot/'+file,import.meta.url),'utf8').length>100);
 console.log('robot-site verified: 54 domestic + TSLA/AGLT, historical caps, isolated robot news, events and navigation');

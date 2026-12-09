@@ -166,10 +166,11 @@ const header=home.match(/<header class="top">[\s\S]*?<\/header>/)[0].replace('ar
 await write('market-alerts.html',rename(await source('market-alerts.html')));
 await write('market-alerts.js',rename(await source('market-alerts.js')).replace(directHeat,'loadJson("data/short-heat.json")'));
 for (const [name,title] of [['autonomy','자율주행'],['news','로봇 뉴스'],['events','로봇 주요 이벤트'],['positions','로봇 밸류체인'],['manufacturers','완성로봇사별']]) {
-  await write(`${name}.html`,`<!doctype html><html lang="ko" data-default-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${title} | 로봇 모니터</title><link rel="icon" href="data:,"><link rel="stylesheet" href="styles.css"><script src="theme.js"></script></head><body class="app">${header.replace('<span id="status-text">자료 구성 예정</span>','')}<main class="robot-page" id="robot-page" data-page="${name}"><p>자료를 불러오는 중입니다.</p></main><script type="module" src="robot-pages.js"></script></body></html>`);
+  const briefing=['news','events'].includes(name),pageScript=briefing?`robot-${name}-page.js`:'robot-pages.js';
+  await write(`${name}.html`,`<!doctype html><html lang="ko" data-default-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${title} | 로봇 모니터</title><link rel="icon" href="data:,"><link rel="stylesheet" href="styles.css">${name==='events'?'<link rel="stylesheet" href="events.css">':''}<script src="theme.js"></script></head><body class="app ${name==='events'?'events-page':''}">${header.replace('<span id="status-text">자료 구성 예정</span>','')}<main class="robot-page" id="robot-page" data-page="${name}"><p>자료를 불러오는 중입니다.</p></main><script type="module" src="${pageScript}"></script></body></html>`);
 }
 await write('quantum.html','<!doctype html><html lang="ko"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=autonomy.html"><title>자율주행 | 로봇 모니터</title><a href="autonomy.html">자율주행으로 이동</a></html>');
-for(const file of ['robot-pages.js','robot-pages.css'])await cp(new URL('../public/'+file,import.meta.url),new URL(file,out));
+for(const file of ['robot-pages.js','robot-pages.css','robot-news-page.js','robot-events-page.js','robot-briefing.css','robot-news-alerts.js','robot-news-alerts.css','lib/robot-news.js','lib/robot-news-feed.js'])await cp(new URL('../public/'+file,import.meta.url),new URL(file,out));
 let activityLib=await readFile(new URL('lib/market-activity.js',out),'utf8');
 activityLib=activityLib.replace('"1Y": "1년"','"1Y": "1년", "3Y":"3년", "5Y":"5년", "ALL":"전체"').replace('"1Y": 12','"1Y": 12, "3Y":36, "5Y":60, "ALL":1200');
 await write('lib/market-activity.js',activityLib);
@@ -180,7 +181,7 @@ await write('styles.css',await source('styles.css'));
 // Refresh every JS import and HTML asset reference after the robot-specific changes.
 const entries=async dir=>(await readdir(dir,{withFileTypes:true})).flatMap(e=>e.isDirectory()?[]:[new URL(e.name,dir)]);
 const js=[...(await entries(out)),...(await entries(new URL('lib/',out)))].filter(p=>p.pathname.endsWith('.js'));
-const hash=createHash('sha256');for(const file of js) hash.update(await readFile(file));
+const hash=createHash('sha256');for(const file of [...js,...(await entries(out)).filter(p=>p.pathname.endsWith('.css'))]) hash.update(await readFile(file));
 const revision=hash.digest('hex').slice(0,12);
 for(const file of [...js,...(await entries(out)).filter(p=>/\.html$/.test(p.pathname))]) {
   let text=await readFile(file,'utf8');
@@ -190,7 +191,9 @@ for(const file of [...js,...(await entries(out)).filter(p=>/\.html$/.test(p.path
       ['market-composition','시총 구성'],['events','주요 이벤트'],['positions','밸류체인'],['manufacturers','완성로봇사별']];
     text=text.replace(/<nav aria-label="페이지">[\s\S]*?<\/nav>/,
       '<nav aria-label="페이지">'+navigation.map(([name,label])=>`<a href="${name}.html"${current===name+'.html'?' aria-current="page"':''}>${label}</a>`).join('')+'</nav>');
-    text=text.replace('</head>','<link rel="stylesheet" href="robot-pages.css"></head>');
+    text=text.replace(/<script[^>]+src="security-alerts\.js[^>]*><\/script>/g,'');
+    text=text.replace('</head>','<link rel="stylesheet" href="robot-pages.css"><link rel="stylesheet" href="robot-briefing.css"><link rel="stylesheet" href="robot-news-alerts.css"></head>');
+    text=text.replace('</body>','<script type="module" src="robot-news-alerts.js"></script></body>');
   }
   text=text.replace(/(\.\.?\/[^"'\s]+\.js)(?:\?[^"'\s]*)?/g,`$1?v=${revision}`)
     .replace(/((?:src|href)="[^"?]+\.(?:js|css))(?:\?[^" ]*)?"/g,`$1?v=${revision}"`);

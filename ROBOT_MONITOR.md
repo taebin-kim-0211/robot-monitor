@@ -25,6 +25,10 @@ Fresh official notices determine designation status. Price-only candidates never
 
 ## Updates
 
+The robot news briefing follows the reference site's 24-hour wire, curated major stories and regional search layout. Events use a period-grouped overview table, monitoring priority, related companies, follow-up checks and evidence links. Commercialization/industry metrics are intentionally pending the user's choice; article counts are not event counts.
+
+`RobotNewsCollector` polls the three public RSS feeds every minute inside the existing Lightsail process, persists to `ROBOT_ALERTS_DIR/robot-news.json` and exposes only public news at the existing `/live.json?robotNews=1` route. The browser polls every 30 seconds on all robot pages. Source baselines suppress startup floods; only unseen articles published within six hours create alerts. Alerts expire 45 minutes after first detection, use separate robot local storage and stop when the site is closed. This is an in-page widget, not OS/mobile background push. Failed fetches retain the last successful timestamp. No new resources, network ports or credentials are required.
+
 `scripts/build-robot-site.mjs` runs in the existing Pages workflow after the original site's checks. `scripts/verify-robot-site.mjs` checks exact membership, positive current quotes, cap totals, 100% weights, and dataset isolation.
 
 The existing Lightsail service reads `loadServiceUniverse()` and serves both sites through the same public quote endpoint. After a membership change, update the server's manifest and restart `cybersecurity-quotes`. The expanded service has 161 unique securities, including all 54 domestic robot members and TSLA/AGLT; duplicate securities share subscriptions.
