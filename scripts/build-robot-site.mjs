@@ -93,6 +93,8 @@ activity=activity.replaceAll('3년 시총 구성 보기','현재 시총 구성 �
 await write('market-activity.js',activity);
 let composition=rename(await source('market-composition.js'));
 composition=composition.replaceAll('1년 최저','조회 구간 최저').replaceAll('1년 최고','조회 구간 최고');
+composition=composition.replace('const trillions =', 'const shareNumber = value => value.toLocaleString("ko-KR", { maximumFractionDigits: value < 1 ? 2 : 1 });\nconst trillions =')
+  .replace(/number\((tile\.weight|item\.weight|weight)\)/g,'shareNumber($1)');
 composition=composition.replace('current?.constituents && current.date > last.date ? [...history.bars, current] : history.bars','current?.constituents ? [...history.bars.filter(p=>p.date<current.date), current] : history.bars');
 await write('market-composition.js',composition);
 let compositionHtml=rename(await source('market-composition.html'));
