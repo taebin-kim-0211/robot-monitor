@@ -52,7 +52,7 @@ jobs:
         run: node scripts/build-robot-site.mjs
       - name: Check shared market-warning rules and robot feed
         run: |
-          node --test test/market-warnings.test.mjs test/warning-board.test.mjs test/kiwoom-client.test.mjs test/kiwoom-live.test.mjs test/robot-alert-feed.test.mjs test/robot-history.test.mjs test/robot-news.test.mjs test/public-live.test.mjs test/robot-telegram.test.mjs
+          node --test test/market-warnings.test.mjs test/warning-board.test.mjs test/kiwoom-client.test.mjs test/kiwoom-live.test.mjs test/robot-alert-feed.test.mjs test/robot-history.test.mjs test/robot-global.test.mjs test/robot-news.test.mjs test/public-live.test.mjs test/robot-telegram.test.mjs
           python -m unittest discover -s test -p test_robot_telegram_setup.py
       - name: Verify robot membership and market caps
         run: node scripts/verify-robot-site.mjs

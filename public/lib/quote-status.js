@@ -1,5 +1,7 @@
 export function quoteMarket(stock) {
   if (stock.kind === "KR") return "KR";
+  if (stock.market === "HKEX") return "HK";
+  if (stock.country === "CN") return "CN";
   return stock.market === "TSE" ? "JP" : "US";
 }
 
@@ -22,7 +24,7 @@ export function selectNxtPremarket(quotes, ids, now = Date.now()) {
   return Object.keys(selected).length ? selected : null;
 }
 
-const names = { KR: "국내", JP: "일본", US: "미국" };
+const names = { KR: "국내", JP: "일본", US: "미국", CN: "중국", HK: "홍콩" };
 
 export function quoteStatus(stocks, payload, now = Date.now()) {
   const open = new Map();

@@ -11,15 +11,18 @@
       "suppliers": [
         {
           "id": "face",
-          "part": "얼굴",
+          "part": "눈",
           "stockId": "290740",
-          "product": null,
+          "product": "카메라 액추에이터 모듈",
           "supplyScale": null,
           "basis": "user",
           "anchor": {
             "x": 52,
             "y": 12.5
-          }
+          },
+          "productNote": "눈의 카메라 모듈 적용 예정",
+          "status": "공급 예정",
+          "basisLabel": "사용자 제공 정보"
         },
         {
           "id": "hand",
@@ -70,8 +73,47 @@
           ],
           "detail": "hand"
         }
-      ]
+      ],
+      "note": "액트로의 눈 적용·공급 예정은 사용자 제공 정보. 디케이티의 손 적용은 개념도이며, 제품·공급 단계와 아이씨에이치 관계는 연결된 자료를 참고하세요."
+    },
+    {
+      "id": "boston-dynamics",
+      "name": "Boston Dynamics",
+      "ticker": "",
+      "model": "Atlas",
+      "modelKo": "아틀라스",
+      "image": "assets/atlas-lineart.png",
+      "modelUrl": "https://bostondynamics.com/products/atlas",
+      "summary": "산업 현장의 작업을 수행하는 전동식 휴머노이드",
+      "status": "산업용 휴머노이드",
+      "suppliers": [],
+      "note": "공급 기업과 제품을 확인하는 대로 해당 부위에 연결합니다."
+    },
+    {
+      "id": "figure-ai",
+      "name": "Figure AI",
+      "ticker": "",
+      "model": "Figure 03",
+      "modelKo": "피규어 03",
+      "image": "assets/figure-lineart.png",
+      "modelUrl": "https://www.figure.ai/figure",
+      "summary": "사람의 공간과 도구에 맞춰 설계한 휴머노이드",
+      "status": "3세대 휴머노이드",
+      "suppliers": [],
+      "note": "공급 기업과 제품을 확인하는 대로 해당 부위에 연결합니다."
+    },
+    {
+      "id": "agility-robotics",
+      "name": "Agility Robotics",
+      "ticker": "AGLT",
+      "model": "Digit 5",
+      "modelKo": "디짓 5",
+      "image": "assets/digit-lineart.png",
+      "modelUrl": "https://www.agilityrobotics.com/solutions/digit-5",
+      "summary": "물류·제조 현장의 반복 작업을 위한 휴머노이드",
+      "status": "개발 중 · 차세대 모델",
+      "suppliers": [],
+      "note": "공급 기업과 제품을 확인하는 대로 해당 부위에 연결합니다."
     }
   ]
 }
-

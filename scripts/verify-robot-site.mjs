@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 const read=p=>JSON.parse(readFileSync(new URL('../dist/robot/data/'+p,import.meta.url),'utf8'));
 const members=read('members.json'), snapshot=read('snapshot.json'), history=read('domestic-market.json'), sectors=read('sectors.json');
 const ids=members.stocks.map(s=>s.id);
+const overseas=JSON.parse(readFileSync(new URL('../data/robot-overseas.json',import.meta.url),'utf8'));
+const globalIds=overseas.map(s=>s.id);
 assert.equal(ids.length,54); assert.equal(new Set(ids).size,54);
 assert.deepEqual(snapshot.stocks.filter(s=>s.kind==='KR').map(s=>s.id),ids);
-assert.deepEqual(snapshot.stocks.filter(s=>s.kind==='GL').map(s=>s.id),['TSLA','AGLT']);
+assert.deepEqual(snapshot.stocks.filter(s=>s.kind==='GL').map(s=>s.id),globalIds);
 assert.equal(snapshot.stocks.filter(s=>s.name==='한라캐스트').length,1);
 assert.ok(snapshot.stocks.every(s=>s.q.p>0&&s.q.capKrw>0));
 assert.deepEqual(Object.keys(history.bars.at(-1).constituents).sort(),[...ids].sort());
@@ -14,7 +16,7 @@ const sum=snapshot.stocks.filter(s=>s.kind==='KR').reduce((total,s)=>total+s.q.c
 assert.ok(Math.abs(sum-history.bars.at(-1).cap)<0.01);
 assert.ok(history.bars.length>700,'Domestic history must cover more than three years');
 const foreign=read('overseas-market.json');
-assert.deepEqual(foreign.members,['TSLA','AGLT']);
+assert.deepEqual(foreign.members,globalIds);
 assert.ok(foreign.bars.length>700);
 assert.ok(foreign.bars.filter(b=>b.date<'2026-11-05').every(b=>b.constituents.AGLT==null));
 assert.equal(sectors.groups[1].name,'해외 로봇주');
@@ -22,7 +24,17 @@ assert.ok(sectors.stocks.AGLT.history[0].date>='2026-11-05');
 assert.ok(sectors.stocks.AGLT.history.length>10);
 const aglt=snapshot.stocks.find(s=>s.id==='AGLT');
 assert.ok(!aglt.f||aglt.f.ym>='2026-11','Do not show predecessor SPAC financials as Agility results');
-assert.ok(snapshot.fx.USD>0);
+for(const s of snapshot.stocks.filter(s=>s.kind==='GL')){assert.ok(snapshot.fx[s.cur]>0);assert.ok(!s.f||s.f.unit===s.cur);}
+assert.ok(foreign.bars.filter(b=>b.date<'2026-08-19').every(b=>b.constituents['688836']==null));
+assert.ok(sectors.stocks['688836'].history[0].date>='2026-08-19');
+assert.deepEqual(sectors.groups[1].stocks.map(s=>s.code),globalIds);
+const makers=read('robot-manufacturers.json').manufacturers;
+assert.deepEqual(makers.map(m=>m.id),['tesla','boston-dynamics','figure-ai','agility-robotics']);
+assert.equal(makers[0].suppliers[0].product,'카메라 액추에이터 모듈');
+assert.equal(makers[0].suppliers[0].part,'눈');
+for(const m of makers)assert.ok(readFileSync(new URL('../dist/robot/'+m.image,import.meta.url)).length>10000);
+const makerJs=readFileSync(new URL('../dist/robot/robot-manufacturers.js',import.meta.url),'utf8');
+assert.ok(!makerJs.includes('pointerenter')&&!makerJs.includes('data-detail-pin'));
 assert.deepEqual(read('stock-scores.json'),{});
 assert.equal(read('financials.json'),null);
 const warnings=read('market-warnings.json'), heat=read('short-heat.json');
@@ -46,4 +58,4 @@ for(const page of ['index','autonomy','news','events','positions','manufacturers
  assert.ok(!html.includes('src="security-alerts.js'));
 }
 for(const file of ['robot-news-page.js','robot-events-page.js','robot-news-alerts.js','lib/robot-news.js','lib/robot-news-feed.js'])assert.ok(readFileSync(new URL('../dist/robot/'+file,import.meta.url),'utf8').length>100);
-console.log('robot-site verified: 54 domestic + TSLA/AGLT, historical caps, isolated robot news, events and navigation');
+console.log('robot-site verified: 54 domestic + 5 overseas, historical caps, isolated robot news, events and navigation');

@@ -6,7 +6,7 @@ const field=value=>value?esc(value):'<span class="oem-unfilled">입력 예정</s
 function renderHandDetail(maker){
   const fingers=[{x:126,y:100,h:157},{x:177,y:61,h:190},{x:228,y:80,h:174},{x:279,y:124,h:142}];
   return `<section class="oem-detail" id="oem-hand-detail" aria-labelledby="oem-detail-title" hidden data-component="hand">
-    <header class="oem-detail-header"><div><p class="oem-eyebrow">COMPONENT CLOSE-UP</p><h3 id="oem-detail-title" tabindex="-1">손 · 손목 확대 <small>구조 개념도</small></h3></div><div class="oem-detail-actions"><button type="button" data-detail-pin aria-pressed="false">고정</button><button type="button" data-detail-close aria-label="손 확대 닫기">닫기 <span aria-hidden="true">×</span></button></div></header>
+    <header class="oem-detail-header"><div><p class="oem-eyebrow">COMPONENT CLOSE-UP</p><h3 id="oem-detail-title" tabindex="-1">손 · 손목 확대 <small>구조 개념도</small></h3></div><div class="oem-detail-actions"><button type="button" data-detail-close aria-label="손 확대 닫기">닫기 <span aria-hidden="true">×</span></button></div></header>
     <div class="oem-detail-body">
       <div class="oem-hand-visual">
         <div class="oem-hand-crop" aria-hidden="true"><svg viewBox="650 680 125 195"><image href="${esc(maker.image)}" width="1024" height="1536"/></svg><span>손 확대</span></div>
@@ -46,7 +46,10 @@ function renderHandDetail(maker){
 }
 
 export function renderManufacturerMap(root,snapshot,data){
-  const maker=data.manufacturers[0];
+  const manufacturers=data.manufacturers;
+  const initial=location.hash.slice(1);
+  const draw=(id,focusSelector=false)=>{
+  const maker=manufacturers.find(m=>m.id===id)||manufacturers[0];
   const stocks=new Map(snapshot.stocks.map(stock=>[stock.id,stock]));
   const suppliers=maker.suppliers.map((supplier,index)=>({...supplier,stock:stocks.get(supplier.stockId),number:String(index+1).padStart(2,'0')}));
   if(suppliers.some(supplier=>!supplier.stock))throw new Error('Unknown manufacturer-map stock');
@@ -56,24 +59,25 @@ export function renderManufacturerMap(root,snapshot,data){
       <div><p class="oem-eyebrow">HUMANOID SUPPLY MAP</p><h1>완성로봇사별</h1></div>
       <p>로봇의 부위에서 기업과 제품으로</p>
     </header>
+    <div class="oem-maker-switch" role="group" aria-label="완성로봇사 선택">${manufacturers.map(m=>`<button type="button" data-maker-select="${esc(m.id)}" aria-pressed="${m.id===maker.id}"><span>${esc(m.name)}</span><small>${esc(m.model)}</small></button>`).join('')}</div>
     <section class="oem-model" aria-labelledby="oem-model-title">
       <header class="oem-model-bar">
-        <div class="oem-model-name"><span class="oem-maker">${esc(maker.name)} <small>${esc(maker.ticker)}</small></span><h2 id="oem-model-title">${esc(maker.model)} <span>${esc(maker.modelKo)}</span></h2></div>
+        <div class="oem-model-name"><span class="oem-maker">${esc(maker.name)} ${maker.ticker?`<small>${esc(maker.ticker)}</small>`:''}</span><h2 id="oem-model-title">${esc(maker.model)} <span>${esc(maker.modelKo)}</span></h2></div>
         <div class="oem-map-tools"><span>연결 기업 <b>${suppliers.length}</b></span><button type="button" data-oem-reset aria-pressed="true">전체 연결</button></div>
       </header>
       <div class="oem-map" data-selected="all">
-        <div class="oem-map-caption"><span class="oem-caption-dot"></span> 손에 커서를 올리면 확대 · 클릭하면 고정</div>
+        <div class="oem-map-caption"><span class="oem-caption-dot"></span> ${suppliers.length?'손을 클릭하면 부품 구조 확대':'공급 관계 추가 예정'}</div>
         <div class="oem-stage">
-          <img class="oem-robot-art" src="${esc(maker.image)}" width="1024" height="1536" alt="청색 네온 윤곽선으로 그린 테슬라 옵티머스 전신" fetchpriority="high">
+          <img class="oem-robot-art" src="${esc(maker.image)}" width="1024" height="1536" alt="${esc(maker.name)} ${esc(maker.model)} 설명용 전신 라인아트" fetchpriority="high">
           ${suppliers.map(s=>`<button type="button" class="oem-hotspot oem-${esc(s.id)}${s.detail?' oem-detail-hotspot':''}" data-oem-select="${esc(s.id)}" aria-pressed="false" aria-label="${esc(s.part)} ${esc(s.stock.name)}${s.detail?' 확대 구조 보기':' 연결 강조'}" ${s.detail?'data-detail-trigger aria-controls="oem-hand-detail" aria-expanded="false"':''} style="left:${Number(s.anchor.x)}%;top:${Number(s.anchor.y)}%"><span>${s.number}</span></button>`).join('')}
-          <span class="oem-figure-label">OPTIMUS</span>
+          <span class="oem-figure-label">${esc(maker.model.toUpperCase())}</span>
         </div>
-        <svg class="oem-connectors" viewBox="0 0 1200 800" preserveAspectRatio="none" aria-hidden="true">
+        ${suppliers.length?`<svg class="oem-connectors" viewBox="0 0 1200 800" preserveAspectRatio="none" aria-hidden="true">
           <g class="oem-wire oem-face" data-oem-wire="face"><path d="M611 100 H480 L425 160 H324"/><circle cx="324" cy="160" r="3"/></g>
           <g class="oem-wire oem-hand" data-oem-wire="hand"><path d="M701 408 H784 L820 422 H876"/><circle cx="876" cy="422" r="3"/></g>
           <g class="oem-wire oem-hand-foam" data-oem-wire="hand-foam"><path d="M488 408 H427 L380 466 H324"/><circle cx="324" cy="466" r="3"/></g>
-        </svg>
-        ${renderHandDetail(maker)}
+        </svg>`:''}
+        ${suppliers.some(s=>s.detail)?renderHandDetail(maker):`<div class="oem-empty"><span class="oem-eyebrow">MODEL OVERVIEW</span><h3>${esc(maker.model)}</h3><p>${esc(maker.summary)}</p><span class="oem-model-status">${esc(maker.status)}</span><hr><strong>공급 관계 추가 예정</strong><p>기업과 제품을 해당 부위에 연결할 수 있습니다.</p></div>`}
         ${suppliers.map(s=>`<article class="oem-supplier oem-${esc(s.id)}" data-oem-card="${esc(s.id)}" aria-labelledby="oem-${esc(s.id)}-title">
           <div class="oem-supplier-part"><span>${s.number}</span>${esc(s.part)}${s.status?`<span class="oem-supply-status">${esc(s.status)}</span>`:''}</div>
           <h3 id="oem-${esc(s.id)}-title"><button type="button" data-oem-select="${esc(s.id)}" aria-pressed="false" ${s.detail?'data-detail-trigger aria-controls="oem-hand-detail" aria-expanded="false"':''}>${esc(s.stock.name)}<small>${esc(s.stockId)}</small></button></h3>
@@ -81,12 +85,12 @@ export function renderManufacturerMap(root,snapshot,data){
           <footer><span>${esc(s.basisLabel||'사용자 지정 관계')}</span><a href="${safeLink(s.stock.url)}" target="_blank" rel="noopener noreferrer">종목 정보 ↗</a>${s.sources?.length?`<nav class="oem-evidence" aria-label="${esc(s.stock.name)} 공급 근거">${s.sources.map(source=>`<a href="${safeLink(source.url)}" target="_blank" rel="noopener noreferrer">${esc(source.label)} ↗</a>`).join('')}</nav>`:''}</footer>
         </article>`).join('')}
       </div>
-      <footer class="oem-map-footnote"><p>액트로는 사용자 지정 관계. 디케이티의 손 적용은 개념도이며, 제품·공급 단계와 아이씨에이치 관계는 연결된 자료를 참고하세요.</p><a href="${safeLink(maker.modelUrl)}" target="_blank" rel="noopener noreferrer">Tesla 모델 정보 ↗</a></footer>
-      <p class="oem-art-note">옵티머스 외형을 참고한 설명용 라인아트</p>
+      <footer class="oem-map-footnote"><p>${esc(maker.note)}</p><a href="${safeLink(maker.modelUrl)}" target="_blank" rel="noopener noreferrer">${esc(maker.name)} 모델 정보 ↗</a></footer>
+      <p class="oem-art-note">${esc(maker.model)} 외형을 참고한 설명용 라인아트 · 실제 설계도 아님</p>
       <p class="oem-screen-reader" data-oem-announcement aria-live="polite"></p>
     </section>`;
   const map=root.querySelector('.oem-map'),detail=root.querySelector('.oem-detail');
-  let hoverTimer,closeTimer,pinned=false,opener=null,suppressFocus=false;
+  let opener=null;
   const select=selected=>{
     map.dataset.selected=selected;
     root.querySelectorAll('[data-oem-card],[data-oem-wire]').forEach(element=>element.classList.toggle('is-selected',(element.dataset.oemCard||element.dataset.oemWire)===selected));
@@ -96,56 +100,46 @@ export function renderManufacturerMap(root,snapshot,data){
     root.querySelector('[data-oem-announcement]').textContent=supplier?`${supplier.part}: ${supplier.stock.name} 연결 강조`:'전체 연결 표시';
   };
   const setComponent=id=>{
+    if(!detail)return;
     detail.dataset.component=id;
     detail.querySelectorAll('[data-component-select]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.componentSelect===id)));
     select(id==='all'?'all':id);
   };
-  const setPinned=value=>{
-    pinned=value;
-    const button=detail.querySelector('[data-detail-pin]');
-    button.setAttribute('aria-pressed',String(value));button.textContent=value?'고정됨':'고정';
-  };
   const closeDetail=(restore=false)=>{
-    clearTimeout(hoverTimer);clearTimeout(closeTimer);
-    if(detail.hidden)return;
+    if(!detail||detail.hidden)return;
     const hasFocus=detail.contains(document.activeElement);
-    detail.hidden=true;map.classList.remove('has-detail');setPinned(false);
+    detail.hidden=true;map.classList.remove('has-detail');
     root.querySelectorAll('[data-detail-trigger]').forEach(button=>button.setAttribute('aria-expanded','false'));
-    if(restore&&hasFocus&&opener?.isConnected){suppressFocus=true;opener.focus({preventScroll:true});suppressFocus=false;}
+    if(restore&&hasFocus&&opener?.isConnected)opener.focus({preventScroll:true});
   };
-  const openDetail=(trigger,lock=false)=>{
-    clearTimeout(hoverTimer);clearTimeout(closeTimer);
-    if(pinned&&!lock)return;
+  const openDetail=trigger=>{
+    if(!detail)return;
     opener=trigger;detail.hidden=false;map.classList.add('has-detail');
     root.querySelectorAll('[data-detail-trigger]').forEach(button=>button.setAttribute('aria-expanded','true'));
-    setComponent(trigger.dataset.oemSelect);setPinned(lock);
-    if(lock){
-      detail.querySelector('#oem-detail-title').focus({preventScroll:true});
-      if(matchMedia('(max-width:1000px)').matches)detail.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
-    }
+    setComponent(trigger.dataset.oemSelect);
+    detail.querySelector('#oem-detail-title').focus({preventScroll:true});
+    if(matchMedia('(max-width:1000px)').matches)detail.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
   };
-  root.querySelectorAll('[data-detail-trigger]').forEach(trigger=>{
-    trigger.addEventListener('pointerenter',event=>{
-      if(event.pointerType==='touch'||!matchMedia('(hover:hover)').matches)return;
-      clearTimeout(closeTimer);clearTimeout(hoverTimer);
-      hoverTimer=setTimeout(()=>openDetail(trigger),160);
-    });
-    trigger.addEventListener('pointerleave',()=>clearTimeout(hoverTimer));
-    trigger.addEventListener('focus',()=>{if(!suppressFocus&&trigger.matches(':focus-visible'))openDetail(trigger);});
-  });
-  map.addEventListener('pointerenter',()=>clearTimeout(closeTimer));
-  map.addEventListener('pointerleave',()=>{clearTimeout(hoverTimer);if(!pinned&&!detail.contains(document.activeElement))closeTimer=setTimeout(()=>closeDetail(),260);});
-  root.addEventListener('focusout',event=>{if(!pinned&&!map.contains(event.relatedTarget))closeDetail();});
-  root.addEventListener('keydown',event=>{if(event.key==='Escape'&&!detail.hidden){event.preventDefault();closeDetail(true);}});
-  root.addEventListener('click',event=>{
+  root.onkeydown=event=>{
+    if(event.key==='Escape'&&detail&&!detail.hidden){event.preventDefault();closeDetail(true);}
+  };
+  root.onclick=event=>{
+    const makerButton=event.target.closest('[data-maker-select]');
+    if(makerButton){
+      const id=makerButton.dataset.makerSelect;
+      history.replaceState(null,'','#'+encodeURIComponent(id));
+      draw(id,true);return;
+    }
     if(event.target.closest('[data-detail-close]')){closeDetail(true);return;}
-    if(event.target.closest('[data-detail-pin]')){setPinned(!pinned);return;}
     const component=event.target.closest('[data-component-select]');
     if(component){setComponent(component.dataset.componentSelect);return;}
     const selection=event.target.closest('[data-oem-select]');
     if(selection){
       select(selection.dataset.oemSelect);
-      if(selection.hasAttribute('data-detail-trigger'))openDetail(selection,true);else closeDetail();
+      if(selection.hasAttribute('data-detail-trigger'))openDetail(selection);else closeDetail();
     }else if(event.target.closest('[data-oem-reset]')){closeDetail();select('all');}
-  });
+  };
+  if(focusSelector)root.querySelector(`[data-maker-select="${maker.id}"]`)?.focus({preventScroll:true});
+  };
+  draw(initial);
 }

@@ -28,5 +28,47 @@
     "url": "https://m.stock.naver.com/worldstock/stock/AGLT.O/total",
     "listingSource": "https://www.agilityrobotics.com/content/agility-becomes-first-u-s-publicly-listed-pure-play-humanoid-robotics-company-begins-trading-today-on-nasdaq-as-aglt",
     "financeFrom": "2026-11"
+  },
+  {
+    "id": "6954",
+    "code": "6954.T",
+    "name": "화낙",
+    "nameEn": "FANUC",
+    "kind": "GL",
+    "market": "TSE",
+    "country": "JP",
+    "cur": "JPY",
+    "seg": "robot",
+    "desc": "산업용 로봇·FA·CNC",
+    "url": "https://m.stock.naver.com/worldstock/stock/6954.T/total"
+  },
+  {
+    "id": "688836",
+    "code": "688836.SS",
+    "name": "유니트리",
+    "nameEn": "Unitree",
+    "kind": "GL",
+    "market": "SSE STAR",
+    "country": "CN",
+    "cur": "CNY",
+    "seg": "robot",
+    "provider": "eastmoney-yahoo",
+    "historyFrom": "2026-08-19",
+    "listingSource": "https://www.sse.com.cn/disclosure/announcement/listing/ipo/c/c_20260818_10829204.shtml",
+    "desc": "휴머노이드·사족보행 로봇",
+    "url": "https://finance.yahoo.com/quote/688836.SS/"
+  },
+  {
+    "id": "9880",
+    "code": "9880.HK",
+    "name": "유비테크",
+    "nameEn": "UBTECH Robotics",
+    "kind": "GL",
+    "market": "HKEX",
+    "country": "CN",
+    "cur": "HKD",
+    "seg": "robot",
+    "desc": "Walker 휴머노이드·서비스 로봇",
+    "url": "https://m.stock.naver.com/worldstock/stock/9880.HK/total"
   }
 ]
