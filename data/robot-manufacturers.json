@@ -1,0 +1,17 @@
+{
+  "manufacturers": [
+    {
+      "id": "tesla",
+      "name": "Tesla",
+      "ticker": "TSLA",
+      "model": "Optimus",
+      "modelKo": "옵티머스",
+      "modelUrl": "https://www.tesla.com/SI",
+      "image": "assets/optimus-lineart.png",
+      "suppliers": [
+        {"id": "face", "part": "얼굴", "stockId": "290740", "product": null, "supplyScale": null, "basis": "user", "anchor": {"x": 52, "y": 12.5}},
+        {"id": "hand", "part": "손", "stockId": "290550", "product": null, "supplyScale": null, "basis": "user", "anchor": {"x": 69, "y": 51}}
+      ]
+    }
+  ]
+}

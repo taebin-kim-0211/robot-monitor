@@ -1,3 +1,4 @@
+import {renderManufacturerMap} from './robot-manufacturers.js';
 import {esc,initTheme,loadJson,fmtEok,fmtPct,signClass,fmtKst} from './common.js';
 initTheme();
 const root=document.querySelector('#robot-page'),page=root.dataset.page;
@@ -16,5 +17,5 @@ if(page==='positions'){
 } else if(page==='autonomy') {
   root.innerHTML=`<h1>자율주행</h1><p class="robot-intro">로봇주 목록에서 자율주행과 함께 살펴볼 기업을 모았습니다. 아래 부품군은 연구 관점의 분류이며 세부 고객사·공급 관계는 추가 확인 대상입니다.</p>${stockCards(content.autonomy)}`;
 } else if(page==='manufacturers') {
-  root.innerHTML='<h1>완성로봇사별</h1><p class="robot-intro">완성로봇사별 부품·소프트웨어 공급망을 정리할 공간입니다.</p><section class="robot-block robot-empty"><h2>세부 내용 준비 중</h2><p>완성로봇사와 연결 종목은 추후 지정합니다.</p></section>';
+  renderManufacturerMap(root,snapshot,await loadJson('data/robot-manufacturers.json'));
 }

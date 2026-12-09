@@ -101,6 +101,9 @@ await write('data/sectors.json',{generatedAt:now.toISOString(),membershipAsOf:me
   groups:[{id:'security',name:'국내 로봇주',reference:'사용자 지정 국내 54종목',asOf:members.asOf,stocks:domesticStocks.map(s=>({code:s.id,name:s.name}))},
   {id:'overseas',name:'해외 로봇주',reference:'TSLA·AGLT, 현지 통화 수익률. AGLT 2026-11-05 이후만 포함',asOf:members.asOf,stocks:stocks.filter(s=>s.kind==='GL').map(s=>({code:s.id,name:s.name}))}],stocks:sectorStocks,benchmarks});
 await cp(new URL('../data/robot-content.json',import.meta.url),new URL('data/robot-content.json',out));
+await cp(new URL('../data/robot-manufacturers.json',import.meta.url),new URL('data/robot-manufacturers.json',out));
+await mkdir(new URL('assets/',out),{recursive:true});
+await cp(new URL('../public/assets/optimus-lineart.png',import.meta.url),new URL('assets/optimus-lineart.png',out));
 await buildRobotNews(out);
 
 // Reuse the same display components; retain the navigation labels for later review.
@@ -170,7 +173,7 @@ for (const [name,title] of [['autonomy','자율주행'],['news','로봇 뉴스']
   await write(`${name}.html`,`<!doctype html><html lang="ko" data-default-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${title} | 로봇 모니터</title><link rel="icon" href="data:,"><link rel="stylesheet" href="styles.css">${name==='events'?'<link rel="stylesheet" href="events.css">':''}<script src="theme.js"></script></head><body class="app ${name==='events'?'events-page':''}">${header.replace('<span id="status-text">자료 구성 예정</span>','')}<main class="robot-page" id="robot-page" data-page="${name}"><p>자료를 불러오는 중입니다.</p></main><script type="module" src="${pageScript}"></script></body></html>`);
 }
 await write('quantum.html','<!doctype html><html lang="ko"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=autonomy.html"><title>자율주행 | 로봇 모니터</title><a href="autonomy.html">자율주행으로 이동</a></html>');
-for(const file of ['robot-pages.js','robot-pages.css','robot-news-page.js','robot-events-page.js','robot-briefing.css','robot-news-alerts.js','robot-news-alerts.css','lib/robot-news.js','lib/robot-news-feed.js'])await cp(new URL('../public/'+file,import.meta.url),new URL(file,out));
+for(const file of ['robot-pages.js','robot-pages.css','robot-manufacturers.js','robot-manufacturers.css','robot-news-page.js','robot-events-page.js','robot-briefing.css','robot-news-alerts.js','robot-news-alerts.css','lib/robot-news.js','lib/robot-news-feed.js'])await cp(new URL('../public/'+file,import.meta.url),new URL(file,out));
 let activityLib=await readFile(new URL('lib/market-activity.js',out),'utf8');
 activityLib=activityLib.replace('"1Y": "1년"','"1Y": "1년", "3Y":"3년", "5Y":"5년", "ALL":"전체"').replace('"1Y": 12','"1Y": 12, "3Y":36, "5Y":60, "ALL":1200');
 await write('lib/market-activity.js',activityLib);
@@ -189,6 +192,7 @@ for(const file of [...js,...(await entries(out)).filter(p=>/\.html$/.test(p.path
   if(file.pathname.endsWith('.html')) {
     text=text.replace(/(<a\b[^>]*class="brand"[^>]*>\s*)<svg\b[\s\S]*?<\/svg>/,(_,brand)=>brand+robotMark);
     const current=file.pathname.split('/').at(-1);
+    if(current==='manufacturers.html')text=text.replace('</head>','<link rel="stylesheet" href="robot-manufacturers.css"></head>');
     const navigation=[['index','종목'],['autonomy','자율주행'],['market-alerts','시장경보'],['news','뉴스'],
       ['market-composition','시총 구성'],['events','주요 이벤트'],['positions','밸류체인'],['manufacturers','완성로봇사별']];
     text=text.replace(/<nav aria-label="페이지">[\s\S]*?<\/nav>/,
