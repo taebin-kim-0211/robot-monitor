@@ -25,13 +25,23 @@
           "id": "hand",
           "part": "손",
           "stockId": "290550",
-          "product": null,
+          "product": "센서용 FPCA",
           "supplyScale": null,
-          "basis": "user",
+          "basis": "company-material-and-research",
           "anchor": {
             "x": 69,
             "y": 51
-          }
+          },
+          "productNote": "전자부품을 실장한 유연 회로 모듈",
+          "status": "샘플 평가",
+          "basisLabel": "회사 자료 · 하나증권",
+          "sources": [
+            {
+              "label": "제품·공급 단계 11/17",
+              "url": "https://file.hanaw.com/download/research/FileServer/WEB/info/small_cap/2026/11/16/261117_DKT_F.pdf#page=3"
+            }
+          ],
+          "detail": "hand"
         },
         {
           "id": "hand-foam",
@@ -57,9 +67,11 @@
               "label": "대표 인터뷰 07/29",
               "url": "https://www.newsprime.co.kr/news/article/?no=741922&sec_no=123"
             }
-          ]
+          ],
+          "detail": "hand"
         }
       ]
     }
   ]
 }
+
