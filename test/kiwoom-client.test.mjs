@@ -55,6 +55,22 @@ test('provider errors never echo secret-bearing response text or transport messa
   }
 });
 
+test('daily chart queries are read-only, support alphanumeric codes, and validate dates before network access', async () => {
+  const calls = [];
+  const client = new KiwoomClient({ ...credentials, clock: () => now, fetchImpl: async (url, options) => {
+    calls.push({ url, ...options });
+    return response(url.endsWith('/token') ? authResponse : { return_code: 0, result_list: [{ dt: '20261209', cur_prc: '100' }] });
+  } });
+  await assert.rejects(client.dailyBars({ code: '0035S0', date: '2026-13-09' }), /Invalid/);
+  await assert.rejects(client.dailyBars({ code: '0035S0_AL', date: '2026-12-09' }), /Invalid/);
+  assert.equal(calls.length, 0);
+  const rows = await client.dailyBars({ code: '0035S0', date: '2026-12-09', adjusted: true, integrated: true });
+  assert.equal(calls[1].url, 'https://api.kiwoom.com/api/dostk/chart');
+  assert.equal(calls[1].headers['api-id'], 'ka11081');
+  assert.deepEqual(JSON.parse(calls[1].body), { stk_cd: '0035S0_AL', base_dt: '20261209', upd_stkpc_tp: '1' });
+  assert.equal(rows[0].dt, '20261209');
+});
+
 test('registration combines KR and US stocks, deduplicates and enforces 200-symbol limit', () => {
   const packet = quoteRegistration({ domestic: ['005930', '005930'], overseas: [{ symbol: 'AAPL', market: 'NASDAQ' }] });
   assert.deepEqual(packet.data, [

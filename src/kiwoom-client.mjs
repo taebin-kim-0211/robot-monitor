@@ -111,6 +111,25 @@ export class KiwoomClient {
 
   get expiresAt() { return this.#expiresAt ? new Date(this.#expiresAt).toISOString() : null; }
 
+  // Same regular-session daily chart used by the original market-warning collector.
+  dailyBars({ code, date, adjusted = false, integrated = false }) {
+    if (!/^[0-9A-Z]{6}$/.test(code) || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        !Number.isFinite(Date.parse(date)) || new Date(Date.parse(date)).toISOString().slice(0, 10) !== date) return Promise.reject(new Error('Invalid daily-chart request.'));
+    const run = this.#quoteQueue.then(async () => {
+      const token = await this.authenticate();
+      const delay = this.#nextRequestAt - this.#clock();
+      if (delay > 0) await new Promise(resolve => setTimeout(resolve, delay));
+      this.#nextRequestAt = this.#clock() + (this.#mode === 'mock' ? 1100 : 400);
+      const data = await this.#json('/api/dostk/chart', {
+        stk_cd: code + (integrated ? '_AL' : ''), base_dt: date.replaceAll('-', ''), upd_stkpc_tp: adjusted ? '1' : '0',
+      }, 'ka11081', token);
+      if (!Array.isArray(data.result_list)) throw new KiwoomError('daily-chart response', 'invalid');
+      return data.result_list;
+    });
+    this.#quoteQueue = run.catch(() => {});
+    return run;
+  }
+
   // There is intentionally no general-purpose API request method or order/account endpoint.
   stockInfo({ code, market = 'KRX' }) {
     const domestic = market === 'KRX' || market === 'KOSDAQ' || market === 'KOSPI';

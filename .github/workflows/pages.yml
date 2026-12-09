@@ -44,6 +44,8 @@ jobs:
         run: node scripts/verify-site.mjs dist --public
       - name: Build independent robot stock universe
         run: node scripts/build-robot-site.mjs
+      - name: Check shared market-warning rules and robot feed
+        run: node --test test/market-warnings.test.mjs test/warning-board.test.mjs test/kiwoom-client.test.mjs test/kiwoom-live.test.mjs test/robot-alert-feed.test.mjs
       - name: Verify robot membership and market caps
         run: node scripts/verify-robot-site.mjs
       - uses: actions/configure-pages@v5

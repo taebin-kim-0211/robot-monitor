@@ -61,8 +61,13 @@ await write('data/meta.json',{builtAt:now.toISOString(),stockScores:'data/stock-
 await write('data/live.json',{asOf:now.toISOString(),source:'로봇 종목 스냅샷',q:Object.fromEntries(stocks.map(s=>[s.id,[s.q.p,s.q.chg,s.q.cap,s.q.capKrw,s.q.tv,s.q.at,s.q.st]])),idx:indexQuotes});
 await write('data/stock-scores.json',{});
 await write('data/issue-banner.json',[]);
+const robotAlerts = await getJson('https://54-116-244-40.sslip.io/live.json?robotAlerts=1',{attempts:1}).catch(()=>null);
+for (const [file,key] of [['market-warnings','marketWarnings'],['short-heat','shortHeat']]) {
+  const data=robotAlerts?.[key];
+  await write(`data/${file}.json`,data?.stocks ? {...data,stocks:Object.fromEntries(ids.filter(id=>data.stocks[id]).map(id=>[id,data.stocks[id]]))}:null);
+}
 // Financial/monitor datasets require their own robot coverage, not the security subset.
-for (const name of ['financials','positions','treasury-shares','market-warnings','short-balance','short-heat']) await write(`data/${name}.json`,null);
+for (const name of ['financials','positions','treasury-shares','short-balance']) await write(`data/${name}.json`,null);
 const constituents=Object.fromEntries(stocks.map(s=>[s.id,s.q.capKrw]));
 const cap=Object.values(constituents).reduce((a,b)=>a+b,0);
 await write('data/domestic-market.json',{members:ids,bars:[{date,cap,constituents,listed:stocks.length,capCount:stocks.length,live:true,time:now.toISOString(),turnover:stocks.reduce((sum,s)=>sum+(s.q.tv||0),0),turnoverCount:stocks.filter(s=>s.q.tv!=null).length}],
@@ -76,8 +81,18 @@ for (const entry of await readdir(root,{withFileTypes:true})) {
   if (entry.isFile() && /\.(js|css|html)$/.test(entry.name)) await cp(new URL(entry.name,root),new URL(entry.name,out));
 }
 await cp(new URL('lib/',root),new URL('lib/',out),{recursive:true});
+await cp(new URL('../public/lib/robot-alert-feed.js',import.meta.url),new URL('lib/robot-alert-feed.js',out));
+let common=await source('common.js');
+if (!common.includes('export async function loadJson(path)')) throw new Error('Review upstream JSON loader before adapting alerts.');
+common='import { loadRobotAlertData } from "./lib/robot-alert-feed.js";\n'+common.replace('export async function loadJson(path)','async function loadStaticJson(path)')+
+  '\nexport async function loadJson(path) { return loadRobotAlertData(path, loadStaticJson); }\n';
+await write('common.js',common);
 const rename = text=>text.replaceAll('사이버보안','로봇').replaceAll('보안주','로봇 관심종목');
+const directHeat=/fetch\(`\$\{path\}\?minute=\$\{Math\.floor\(Date\.now\(\) \/ 60000\)\}`,[\s\S]*?\.then\(response => response\.ok \? response\.json\(\) : null\)/g;
 let app=rename(await source('app.js'));
+if (!directHeat.test(app)) throw new Error('Review upstream short-heat fetch before adapting alerts.');
+directHeat.lastIndex=0;
+app=app.replace(directHeat,'loadJson("data/short-heat.json")');
 app=app.replace('stock.kind === "KR" ? filings.get(stock.id) : f','stock.kind === "KR" ? filings.get(stock.id) || f : f');
 app=app.replace("'국내 TTM 공시 자료 없음'","'국내 실적: 네이버 최근 확정 분기 / TTM, 연간 컨센서스 별도 연결 예정'");
 app=app.replace(/\{ kind: "GL", title: "해외 로봇 관심종목", index: snapshot.indices.IXIC \},/,'');
@@ -103,7 +118,9 @@ compositionHtml=compositionHtml.replace('class="kosdaq-share"','class="kosdaq-sh
 compositionHtml=compositionHtml.replace(/<p class="composition-source">[\s\S]*?<\/p>/,'<p class="composition-source">현재 목록의 54종목만 합산합니다. 전체 기업 시총 기준이며, 로봇 사업부 가치나 지분을 따로 추정하지 않습니다. 원본 보안주의 과거 시총 이력은 사용하지 않습니다.</p>');
 await write('market-composition.html',compositionHtml);
 const header=home.match(/<header class="top">[\s\S]*?<\/header>/)[0].replace('aria-current="page"','').replace('불러오는 중','자료 구성 예정');
-for (const name of ['quantum','news','events','positions','market-alerts','incidents']) {
+await write('market-alerts.html',rename(await source('market-alerts.html')));
+await write('market-alerts.js',rename(await source('market-alerts.js')).replace(directHeat,'loadJson("data/short-heat.json")'));
+for (const name of ['quantum','news','events','positions','incidents']) {
   await write(`${name}.html`,`<!doctype html><html lang="ko" data-default-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>로봇 모니터</title><link rel="stylesheet" href="styles.css"><script src="theme.js"></script></head><body class="app">${header}<main><p class="empty">현재는 종목과 시총 구성을 먼저 반영했습니다. 이 메뉴의 로봇 자료는 다음 단계에서 구성합니다.</p><a href="index.html">로봇 종목으로 돌아가기</a></main></body></html>`);
 }
 let score=await readFile(new URL('lib/stock-scores.js',out),'utf8');

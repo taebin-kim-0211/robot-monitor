@@ -21,7 +21,11 @@ const now = Date.now();
 const today = marketDay(now);
 const compact = day => day.replaceAll("-", "");
 const range = { start: compact(addDays(today, -400)), end: compact(addDays(today, 1)), attempts: 2 };
-const stocks = loadTrackedUniverse().stocks.filter(stock => stock.kind === "KR");
+const snapshotPath = option("--snapshot");
+const stocks = (snapshotPath ? JSON.parse(readFileSync(snapshotPath, "utf8")) : loadTrackedUniverse()).stocks
+  .filter(stock => stock.kind === "KR");
+if (!stocks.length || stocks.some(s => !/^[0-9A-Z]{6}$/.test(s.code) || !["KOSPI", "KOSDAQ"].includes(s.market)) ||
+    new Set(stocks.map(s => s.id)).size !== stocks.length) throw new Error("Invalid market-warning universe");
 let backup = null;
 if (backupPath) {
   try { backup = JSON.parse(readFileSync(backupPath, "utf8")); }
@@ -59,7 +63,7 @@ const calendarScript = [
   "days = xc.get_calendar('XKRX').sessions_in_range(sys.argv[1], sys.argv[2])",
   "print(json.dumps(days.strftime('%Y-%m-%d').tolist()))",
 ].join("\n");
-const sessions = JSON.parse(execFileSync(process.platform === "win32" ? "python" : "python3",
+const sessions = JSON.parse(execFileSync(process.env.ROBOT_PYTHON || (process.platform === "win32" ? "python" : "python3"),
   ["-c", calendarScript, addDays(today, -21), addDays(today, 21)], { encoding: "utf8" }));
 
 const rows = Object.fromEntries(stocks.map((stock, index) => {

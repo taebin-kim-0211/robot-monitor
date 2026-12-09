@@ -25,7 +25,7 @@ export function publicQuotes(payload, ids, now = Date.now()) {
   }
   if (!kiwoom && !naverFresh) return null;
   const idx={};
-  if(naverFresh) for(const id of ['KOSDAQ','IXIC']) {
+  if(naverFresh) for(const id of ['KOSPI','KOSDAQ','IXIC']) {
     const value=payload.idx?.[id];
     if(value?.p>0&&Number.isFinite(value.p)&&Number.isFinite(Date.parse(value.at))) idx[id]=Object.fromEntries(['p','chg','at','st'].filter(k=>value[k]!=null).map(k=>[k,value[k]]));
   }
@@ -53,10 +53,15 @@ export function publicSectorSnapshot(snapshot, codes) {
   return indices.KOSPI && indices.KOSDAQ && Object.keys(quotes).length ? { quotes, indices } : null;
 }
 
-export function createQuoteRelay({ getPayload, ids, getSector, sectorCodes = [], origin = "https://naiveinvestment.github.io" }) {
+export function createQuoteRelay({ getPayload, ids, getSector, getRobotAlerts, sectorCodes = [], origin = "https://naiveinvestment.github.io" }) {
   return createServer((req, res) => {
     const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Access-Control-Allow-Origin": origin, "Vary": "Origin" };
     if (req.url?.split("?")[0] !== "/live.json" || req.method !== "GET") { res.writeHead(404, headers).end('{}'); return; }
+    if (new URL(req.url, "http://localhost").searchParams.get("robotAlerts") === "1") {
+      const data = getRobotAlerts?.();
+      res.writeHead(data?.marketWarnings || data?.shortHeat ? 200 : 503, headers).end(JSON.stringify(data || {}));
+      return;
+    }
     const payload = publicQuotes(getPayload(), ids);
     if (!payload) { res.writeHead(503, headers).end('{}'); return; }
     if (getSector && new URL(req.url, "http://localhost").searchParams.get("sector") === "1") {

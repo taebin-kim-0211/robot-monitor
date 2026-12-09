@@ -83,7 +83,7 @@ function matchesStock(stock, row) {
   if (row.code.length === 6) return stock.code === row.code;
   if (stock.code.slice(0, 5) !== row.code) return false;
   const name = stockName(row.name);
-  return [stock.name, ...(olderNames[stock.code] || [])].some(alias => name === stockName(alias));
+  return [stock.name, ...(stock.aliases || []), ...(olderNames[stock.code] || [])].some(alias => name === stockName(alias));
 }
 
 export function officialForStock(stock, results, today, sessions, tracked = {}) {
