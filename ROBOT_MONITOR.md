@@ -8,8 +8,12 @@ Public path: `https://taebin-kim-0211.github.io/cybersecurity-monitor/robot/`
 - Original security and quantum datasets remain independent. The robot page reuses their display components with its own datasets and score storage key.
 - Current quotes, capitalization, turnover, period returns, quarterly financials, and market-cap weights use the robot membership. Capitalization means the whole listed company, not a valuation of its robotics division.
 - Historical price comparisons exclude companies without a price at the selected starting date. Starting capitalization weights use current implied shares and are approximate. Dividends are excluded.
-- Historical capitalization from the security monitor is not reused. The current composition is available; a persistent robot capitalization history needs a separate collection/backfill step.
-- Existing navigation is retained for later review. Unconfigured news, calendar, quantum, and disclosure pages show a preparation message.
+- `data/robot-overseas.json` adds only TSLA and AGLT. Quotes use their Reuters identifiers; display and shared-feed keys use their tickers. AGLT history starts with provider data on or after its 2026-11-05 operating-company listing, excluding the prior SPAC.
+- Historical capitalization from the security monitor is not reused. Robot history requests available daily prices from 1990 onwards, with a current-share × adjusted-price estimate and fixed current FX for foreign caps. Listing boundaries and the AGLT merger boundary are respected. This is an estimate, not point-in-time share-count or FX reconstruction.
+- Domestic/foreign KPI cards and relative returns are separate. The common chart stops at the latest date with benchmark closes in both markets. Start-period missing stocks are excluded with coverage counts.
+- Market composition supports domestic/foreign selection, date picking, 1/3/6 months, 1/2/3/5 years and the full collected period.
+- Robot news merges three robot RSS feeds, curated source links and the previously published archive during each existing Pages build (scheduled every three hours). Failed source fetches retain dated archive entries. Events are sourced editorial records in `data/robot-content.json`, with confirmed dates distinguished from company targets.
+- Navigation includes autonomy, market warnings, robot news, historical caps, events, industrial/humanoid value chains and an intentionally empty manufacturer grouping. Classification is a research view, not a confirmed supplier map. The original `/quantum.html` outside `/robot/` is unchanged; `/robot/quantum.html` redirects to autonomy.
 
 ## Market warnings
 
@@ -23,14 +27,13 @@ Fresh official notices determine designation status. Price-only candidates never
 
 `scripts/build-robot-site.mjs` runs in the existing Pages workflow after the original site's checks. `scripts/verify-robot-site.mjs` checks exact membership, positive current quotes, cap totals, 100% weights, and dataset isolation.
 
-The existing Lightsail service reads `loadServiceUniverse()` and serves both sites through the same public quote endpoint. After a membership change, update the server's manifest and restart `cybersecurity-quotes`. The initial expanded service has 159 unique securities, including all 54 robot members; duplicate securities share subscriptions.
+The existing Lightsail service reads `loadServiceUniverse()` and serves both sites through the same public quote endpoint. After a membership change, update the server's manifest and restart `cybersecurity-quotes`. The expanded service has 161 unique securities, including all 54 domestic robot members and TSLA/AGLT; duplicate securities share subscriptions.
 
 ## Requested next phase
 
 - Customer grouping, including Samsung, Hyundai/Boston Dynamics, and Tesla; distinguish confirmed supply from research hypotheses.
 - Target market cap next to the score and upside computed as `target / current market cap - 1`.
 - Rightmost note button opening each stock's note.
-- Review which navigation tabs to keep or replace.
-- Separate robot coverage for annual forecasts, disclosures, treasury shares, short selling, news, and historical market-cap data.
+- Separate robot coverage for annual forecasts, disclosures, treasury shares and short selling.
 
 No credentials belong in this repository. The existing server-side Kiwoom credential files and network access settings are unchanged.
