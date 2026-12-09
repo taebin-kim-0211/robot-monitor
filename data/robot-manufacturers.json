@@ -15,14 +15,22 @@
           "stockId": "290740",
           "product": "카메라 액추에이터 모듈",
           "supplyScale": null,
-          "basis": "user",
+          "basis": "ir-contact",
           "anchor": {
             "x": 48,
             "y": 7.5
           },
           "productNote": "눈의 카메라 모듈 적용 예정",
           "status": "공급 예정",
-          "basisLabel": "사용자 제공 정보"
+          "basisLabel": "회사 IR · 사용자 확인",
+          "evidence": "ir",
+          "irContact": {
+            "channel": "회사 IR",
+            "reportedBy": "사용자",
+            "date": null,
+            "confirmedOn": "2026-12-10"
+          },
+          "evidenceNote": "사용자가 회사 IR에서 확인한 내용 · 소통일 미기재"
         },
         {
           "id": "hand",
@@ -44,7 +52,8 @@
               "url": "https://file.hanaw.com/download/research/FileServer/WEB/info/small_cap/2026/11/16/261117_DKT_F.pdf#page=3"
             }
           ],
-          "detail": "hand"
+          "detail": "hand",
+          "evidence": "reported"
         },
         {
           "id": "hand-foam",
@@ -71,10 +80,11 @@
               "url": "https://www.newsprime.co.kr/news/article/?no=741922&sec_no=123"
             }
           ],
-          "detail": "hand"
+          "detail": "hand",
+          "evidence": "reported"
         }
       ],
-      "note": "액트로의 눈 적용·공급 예정은 사용자 제공 정보. 디케이티의 손 적용은 개념도이며, 제품·공급 단계와 아이씨에이치 관계는 연결된 자료를 참고하세요."
+      "note": "액트로의 눈 적용·공급 예정은 사용자가 확인한 회사 IR 소통 내용입니다(소통일 미기재). 디케이티·아이씨에이치는 리서치·보도 자료 기준이며, 손 내부 적용 위치는 설명용 개념도입니다."
     },
     {
       "id": "boston-dynamics",
@@ -365,7 +375,52 @@
       "status": "개발 중 · 차세대 모델",
       "suppliers": [],
       "note": "공급 기업과 제품을 확인하는 대로 해당 부위에 연결합니다."
+    },
+    {
+      "id": "lg-electronics",
+      "name": "LG전자",
+      "ticker": "066570",
+      "model": "CLOiD",
+      "modelKo": "클로이드 · 이족보행",
+      "modelUrl": "https://www.lge.co.kr/story/newsroom/236255",
+      "image": "assets/humanoid-placeholder.png",
+      "imageKind": "placeholder",
+      "suppliers": [],
+      "summary": "CES 2027에서 소개할 이족보행 기반 클로이드. LG 월드 프리미어는 2027년 1월 5일 라스베이거스 현지 시간 기준으로 예정돼 있습니다.",
+      "status": "CES 2027 소개 예정",
+      "announcement": {
+        "evidence": "official",
+        "source": {
+          "label": "LG전자 뉴스룸",
+          "date": "2026-12-01",
+          "url": "https://www.lge.co.kr/story/newsroom/236255"
+        },
+        "note": "공식 초청장에 이족보행 클로이드의 모습이 공개됐습니다. 이 화면은 사용자 요청에 따라 실물 대신 임시 아이콘으로 표시합니다."
+      },
+      "note": "실제 클로이드 외형을 재현한 그림이 아닙니다. 공급 관계는 근거를 확인한 뒤 같은 분류체계로 추가합니다."
+    },
+    {
+      "id": "samsung-electronics",
+      "name": "삼성전자",
+      "ticker": "005930",
+      "model": "휴머노이드",
+      "modelKo": "공식 명칭 확인 전",
+      "modelUrl": "https://www.yna.co.kr/view/AKR20261129018800003",
+      "image": "assets/humanoid-placeholder.png",
+      "imageKind": "placeholder",
+      "suppliers": [],
+      "summary": "CES 2027에서 자체 개발 휴머노이드를 공개할 예정이라는 보도. 제조 현장의 작업과 팔·손의 정밀 조작을 중심으로 개발 중인 것으로 전해졌습니다.",
+      "status": "CES 2027 공개 예고 보도",
+      "announcement": {
+        "evidence": "reported",
+        "source": {
+          "label": "연합뉴스",
+          "date": "2026-11-29",
+          "url": "https://www.yna.co.kr/view/AKR20261129018800003"
+        },
+        "note": "CES 공개 일정은 언론 보도 기준으로 분류했습니다. 임시 아이콘은 삼성전자 로봇의 실제 외형을 뜻하지 않습니다."
+      },
+      "note": "임시 휴머노이드 아이콘입니다. 실제 외형·공식 모델명·공급 관계를 확인하면 교체합니다."
     }
   ]
 }
-

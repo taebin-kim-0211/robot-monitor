@@ -29,12 +29,32 @@ assert.ok(foreign.bars.filter(b=>b.date<'2026-08-19').every(b=>b.constituents['6
 assert.ok(sectors.stocks['688836'].history[0].date>='2026-08-19');
 assert.deepEqual(sectors.groups[1].stocks.map(s=>s.code),globalIds);
 const makers=read('robot-manufacturers.json').manufacturers;
-assert.deepEqual(makers.map(m=>m.id),['tesla','boston-dynamics','figure-ai','agility-robotics']);
+assert.deepEqual(makers.map(m=>m.id),['tesla','boston-dynamics','figure-ai','agility-robotics','lg-electronics','samsung-electronics']);
 assert.equal(makers[0].suppliers[0].product,'카메라 액추에이터 모듈');
 assert.equal(makers[0].suppliers[0].part,'눈');
 for(const m of makers)assert.ok(readFileSync(new URL('../dist/robot/'+m.image,import.meta.url)).length>10000);
 const makerJs=readFileSync(new URL('../dist/robot/robot-manufacturers.js',import.meta.url),'utf8');
 assert.ok(!makerJs.includes('pointerenter')&&!makerJs.includes('data-detail-pin'));
+const evidenceKinds=new Set(['official','reported','ir','outlook']);
+for(const maker of makers){
+  for(const supplier of maker.suppliers){
+    assert.ok(evidenceKinds.has(supplier.evidence),'Every supplier needs a shared evidence category');
+    if(supplier.evidence==='ir'){
+      assert.ok(supplier.irContact?.channel&&supplier.irContact?.reportedBy);
+      assert.ok(supplier.irContact.date===null||/^\d{4}-\d{2}-\d{2}$/.test(supplier.irContact.date));
+    }else assert.ok(supplier.sources?.some(s=>/^https:\/\//.test(s.url)));
+  }
+}
+for(const id of ['lg-electronics','samsung-electronics']){
+  const maker=makers.find(m=>m.id===id);
+  assert.equal(maker.imageKind,'placeholder');
+  assert.equal(maker.suppliers.length,0);
+  assert.ok(evidenceKinds.has(maker.announcement.evidence));
+  assert.ok(/^https:\/\//.test(maker.announcement.source.url));
+}
+assert.equal(makers[0].suppliers[0].evidence,'ir');
+const evidenceJs=readFileSync(new URL('../dist/robot/lib/robot-evidence.js',import.meta.url),'utf8');
+assert.ok(evidenceJs.includes('IR 소통')&&evidenceJs.includes('renderEvidenceLegend'));
 const atlas=makers.find(m=>m.id==='boston-dynamics');
 assert.equal(atlas.supplyGroups.length,7);
 assert.equal(new Set(atlas.supplyGroups.flatMap(g=>g.suppliers.map(s=>s.companyId))).size,10);
@@ -42,7 +62,7 @@ for(const group of atlas.supplyGroups){
   assert.ok(group.suppliers.length>0);
   if(group.anchor)assert.ok(group.anchor.x>=0&&group.anchor.x<=100&&group.anchor.y>=0&&group.anchor.y<=100);
   for(const supplier of group.suppliers){
-    assert.ok(['official','reported','outlook'].includes(supplier.evidence));
+    assert.ok(['official','reported','ir','outlook'].includes(supplier.evidence));
     assert.ok(supplier.sources.length>0);
     for(const id of supplier.sources){assert.ok(/^https:\/\//.test(atlas.sources[id]?.url));assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(atlas.sources[id]?.date));}
   }

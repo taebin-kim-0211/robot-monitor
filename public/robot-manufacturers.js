@@ -1,5 +1,6 @@
 import {esc} from './common.js';
 import {renderSupplyMap} from './robot-supply-map.js';
+import {renderEvidenceBadge,renderEvidenceLegend} from './lib/robot-evidence.js';
 
 const safeLink=url=>/^https?:\/\//.test(url||'')?esc(url):'#';
 const field=value=>value?esc(value):'<span class="oem-unfilled">입력 예정</span>';
@@ -73,28 +74,29 @@ export function renderManufacturerMap(root,snapshot,data){
         <div class="oem-model-name"><span class="oem-maker">${esc(maker.name)} ${maker.ticker?`<small>${esc(maker.ticker)}</small>`:''}</span><h2 id="oem-model-title">${esc(maker.model)} <span>${esc(maker.modelKo)}</span></h2></div>
         <div class="oem-map-tools"><span>연결 기업 <b>${suppliers.length}</b></span><button type="button" data-oem-reset aria-pressed="true">전체 연결</button></div>
       </header>
-      <div class="oem-map" data-selected="all">
-        <div class="oem-map-caption"><span class="oem-caption-dot"></span> ${suppliers.length?'손을 클릭하면 부품 구조 확대':'공급 관계 추가 예정'}</div>
+      <div class="oem-supply-toolbar"><span>공급 근거와 진행 단계를 구분해 표시합니다</span>${renderEvidenceLegend()}</div>
+      <div class="oem-map${maker.imageKind==='placeholder'?' oem-placeholder-map':''}" data-selected="all">
+        <div class="oem-map-caption"><span class="oem-caption-dot"></span> ${suppliers.length?'손을 클릭하면 부품 구조 확대':maker.imageKind==='placeholder'?'임시 아이콘 · 실제 모델 외형 아님':'공급 관계 추가 예정'}</div>
         <div class="oem-stage">
-          <img class="oem-robot-art" src="${esc(maker.image)}" width="1024" height="1536" alt="${esc(maker.name)} ${esc(maker.model)} 설명용 전신 라인아트" fetchpriority="high">
+          <img class="oem-robot-art" src="${esc(maker.image)}" width="1024" height="1536" alt="${esc(maker.name)} ${esc(maker.model)} ${maker.imageKind==='placeholder'?'임시 아이콘 · 실제 외형 아님':'설명용 전신 라인아트'}" fetchpriority="high">
           ${suppliers.map(s=>`<button type="button" class="oem-hotspot oem-${esc(s.id)}${s.detail?' oem-detail-hotspot':''}" data-oem-select="${esc(s.id)}" aria-pressed="false" aria-label="${esc(s.part)} ${esc(s.stock.name)}${s.detail?' 확대 구조 보기':' 연결 강조'}" ${s.detail?'data-detail-trigger aria-controls="oem-hand-detail" aria-expanded="false"':''} style="left:${Number(s.anchor.x)}%;top:${Number(s.anchor.y)}%"><span>${s.number}</span></button>`).join('')}
-          <span class="oem-figure-label">${esc(maker.model.toUpperCase())}</span>
+          <span class="oem-figure-label">${maker.imageKind==='placeholder'?'임시 아이콘 · 실제 외형 아님':esc(maker.model.toUpperCase())}</span>
         </div>
         ${suppliers.length?`<svg class="oem-connectors" viewBox="0 0 1200 800" preserveAspectRatio="none" aria-hidden="true">
           <g class="oem-wire oem-face" data-oem-wire="face"><path d="M${connectorStart('face')} H480 L425 160 H324"/><circle cx="324" cy="160" r="3"/></g>
           <g class="oem-wire oem-hand" data-oem-wire="hand"><path d="M${connectorStart('hand')} H784 L820 422 H876"/><circle cx="876" cy="422" r="3"/></g>
           <g class="oem-wire oem-hand-foam" data-oem-wire="hand-foam"><path d="M${connectorStart('hand-foam')} H427 L380 466 H324"/><circle cx="324" cy="466" r="3"/></g>
         </svg>`:''}
-        ${suppliers.some(s=>s.detail)?renderHandDetail(maker):`<div class="oem-empty"><span class="oem-eyebrow">MODEL OVERVIEW</span><h3>${esc(maker.model)}</h3><p>${esc(maker.summary)}</p><span class="oem-model-status">${esc(maker.status)}</span><hr><strong>공급 관계 추가 예정</strong><p>기업과 제품을 해당 부위에 연결할 수 있습니다.</p></div>`}
+        ${suppliers.some(s=>s.detail)?renderHandDetail(maker):`<div class="oem-empty"><span class="oem-eyebrow">MODEL OVERVIEW</span><h3>${esc(maker.model)}</h3>${maker.announcement?renderEvidenceBadge(maker.announcement.evidence):''}<p>${esc(maker.summary)}</p><span class="oem-model-status">${esc(maker.status)}</span>${maker.announcement?`<div class="oem-announcement-source"><a href="${safeLink(maker.announcement.source.url)}" target="_blank" rel="noopener noreferrer">${esc(maker.announcement.source.label)} · ${esc(maker.announcement.source.date)} ↗</a><p>${esc(maker.announcement.note)}</p></div>`:''}<hr><strong>공급 관계 추가 예정</strong><p>공식 발표·언론 보도·IR 소통·참여 전망으로 분류합니다.</p></div>`}
         ${suppliers.map(s=>`<article class="oem-supplier oem-${esc(s.id)}" data-oem-card="${esc(s.id)}" aria-labelledby="oem-${esc(s.id)}-title">
           <div class="oem-supplier-part"><span>${s.number}</span>${esc(s.part)}${s.status?`<span class="oem-supply-status">${esc(s.status)}</span>`:''}</div>
           <h3 id="oem-${esc(s.id)}-title"><button type="button" data-oem-select="${esc(s.id)}" aria-pressed="false" ${s.detail?'data-detail-trigger aria-controls="oem-hand-detail" aria-expanded="false"':''}>${esc(s.stock.name)}<small>${esc(s.stockId)}</small></button></h3>
           <dl><div><dt>제품 · 부품</dt><dd>${field(s.product)}${s.productNote?`<small class="oem-field-note">${esc(s.productNote)}</small>`:''}</dd></div><div><dt>납품 규모</dt><dd>${field(s.supplyScale)}${s.scaleNote?`<small class="oem-field-note">${esc(s.scaleNote)}</small>`:''}</dd></div></dl>
-          <footer><span>${esc(s.basisLabel||'사용자 지정 관계')}</span><a href="${safeLink(s.stock.url)}" target="_blank" rel="noopener noreferrer">종목 정보 ↗</a>${s.sources?.length?`<nav class="oem-evidence" aria-label="${esc(s.stock.name)} 공급 근거">${s.sources.map(source=>`<a href="${safeLink(source.url)}" target="_blank" rel="noopener noreferrer">${esc(source.label)} ↗</a>`).join('')}</nav>`:''}</footer>
+          <footer>${renderEvidenceBadge(s.evidence)}<span>${esc(s.basisLabel||'사용자 지정 관계')}</span>${s.evidenceNote?`<small class="oem-ir-note">${esc(s.evidenceNote)}</small>`:''}<a href="${safeLink(s.stock.url)}" target="_blank" rel="noopener noreferrer">종목 정보 ↗</a>${s.sources?.length?`<nav class="oem-evidence" aria-label="${esc(s.stock.name)} 공급 근거">${s.sources.map(source=>`<a href="${safeLink(source.url)}" target="_blank" rel="noopener noreferrer">${esc(source.label)} ↗</a>`).join('')}</nav>`:''}</footer>
         </article>`).join('')}
       </div>
       <footer class="oem-map-footnote"><p>${esc(maker.note)}</p><a href="${safeLink(maker.modelUrl)}" target="_blank" rel="noopener noreferrer">${esc(maker.name)} 모델 정보 ↗</a></footer>
-      <p class="oem-art-note">${esc(maker.model)} 외형을 참고한 설명용 라인아트 · 실제 설계도 아님</p>
+      <p class="oem-art-note">${maker.imageKind==='placeholder'?'실제 제품 외형을 나타내지 않는 임시 휴머노이드 아이콘':esc(maker.model)+' 외형을 참고한 설명용 라인아트 · 실제 설계도 아님'}</p>
       <p class="oem-screen-reader" data-oem-announcement aria-live="polite"></p>
     </section>`;
   const map=root.querySelector('.oem-map'),detail=root.querySelector('.oem-detail');
