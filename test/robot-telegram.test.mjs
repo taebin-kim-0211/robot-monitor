@@ -4,7 +4,7 @@ import {mkdtemp,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {RobotTelegramNotifier,sendTelegramNews,validTelegramConfig} from '../src/robot-telegram.mjs';
-import {needsKoreanHeadline,translateRobotHeadline} from '../src/robot-headline-translations.mjs';
+import {needsKoreanHeadline,translateRobotHeadline,koreanNewsHeadline} from '../src/robot-headline-translations.mjs';
 const now=Date.parse('2026-12-09T14:00:00Z');
 const config={token:'12345:fake_abcdefghijklmnopqrstuvwxyz',chatId:'1234',botUsername:'taebin_robot_space_bot',enabledSince:new Date(now).toISOString()};
 const article=(id,time=now)=>({id,title:'로봇 양산 기사 '+id,source:'공식 발표',url:'https://example.com/'+id,date:new Date(time).toISOString(),detectedAt:new Date(time).toISOString(),region:'KR',category:'휴머노이드'});
@@ -53,7 +53,7 @@ test('public title translation combines sentences and leaves Korean titles untou
   assert.equal(parsed.searchParams.get('tl'),'ko');assert.equal(options.body,undefined);
   return {ok:true,json:async()=>[[['테슬라, 옵티머스 생산 확대. '],['수주 1,000대 달성.']],null,'en']};
  };
- assert.equal(await translateRobotHeadline(original,{request}),'테슬라, 옵티머스 생산 확대. 수주 1,000대 달성.');
+ assert.equal(await translateRobotHeadline(original,{request}),'테슬라, 옵티머스 생산 확대… 수주 1,000대 달성');
  assert.equal(await translateRobotHeadline('Tesla 로봇 생산 확대',{request}),'Tesla 로봇 생산 확대');
  assert.equal(calls,1);assert.equal(needsKoreanHeadline(original),true);
  assert.equal(await translateRobotHeadline(original,{request:async()=>({ok:true,json:async()=>[[['Untranslated text']]]})}),null);
@@ -64,6 +64,39 @@ test('English messages require a Korean title before any Telegram request',async
  let called=false;
  const result=await sendTelegramNews(config,{...article('en'),title:'Robot production expands'},{request:async()=>{called=true;}});
  assert.equal(called,false);assert.equal(result.status,'retry');
+});
+
+test('translated headlines use concise news wording while preserving amounts and company names',()=>{
+ assert.equal(koreanNewsHeadline('Asylon Robotics, 항공기 점검 로봇 개발을 위한 200만 달러 계약을 발표했습니다.'),
+   'Asylon Robotics, 항공기 점검 로봇 개발을 위한 200만 달러 계약 발표');
+ assert.equal(koreanNewsHeadline('테슬라, 옵티머스 생산을 확대합니다. 주문 1,000대를 확보했습니다.'),
+   '테슬라, 옵티머스 생산 확대… 주문 1,000대를 확보');
+ assert.equal(koreanNewsHeadline('Acme Inc., 3.8억 달러 투자와 12.5% 성장을 목표로 합니다.'),
+   'Acme Inc., 3.8억 달러 투자와 12.5% 성장 목표');
+});
+
+test('headline style retains forecasts, plans, denials, attribution and quotations',()=>{
+ for(const [input,expected] of [
+   ['내년 로봇 생산이 두 배로 늘어날 것으로 예상됩니다.','내년 로봇 생산이 두 배로 늘어날 것으로 예상'],
+   ['2027년 로봇 500대를 공급할 계획입니다.','2027년 로봇 500대를 공급할 계획'],
+   ['회사는 공급 계약을 체결하지 않았습니다.','회사는 공급 계약을 체결하지 않아'],
+   ['로봇은 향후 생산에 투입될 수 있습니다.','로봇은 향후 생산에 투입될 수 있어'],
+   ['업체는 “세계 최초입니다”라고 주장했습니다.','업체는 “세계 최초입니다”라고 주장'],
+   ['CEO는 "투자하지 않습니다"라고 밝혔습니다.','CEO는 "투자하지 않습니다"라고 밝혀'],
+   ['테슬라의 목표는 현실적입니까?','테슬라의 목표는 현실적입니까?'],
+   ['미래 기술을 향한 안전한 첫걸음','미래 기술을 향한 안전한 첫걸음']
+ ]) assert.equal(koreanNewsHeadline(input),expected);
+});
+
+test('sending applies news style to cached translations without changing native Korean headlines',async()=>{
+ const texts=[];
+ const request=async(url,options)=>{texts.push(JSON.parse(options.body).text);return {ok:true,json:async()=>({ok:true,result:{message_id:texts.length}})};};
+ const titleKo='로봇 기업, 200만 달러 계약을 발표했습니다.';
+ await sendTelegramNews(config,{...article('cached'),title:'Robot firm announces a $2 million contract',titleKo},{request});
+ await sendTelegramNews(config,{...article('native'),title:titleKo},{request});
+ assert.ok(texts[0].includes('로봇 기업, 200만 달러 계약 발표'));
+ assert.ok(!texts[0].includes('발표했습니다'));
+ assert.ok(texts[1].includes(titleKo));
 });
 
 test('translation outages queue English articles without blocking Korean articles, then recover after restart',async()=>{
