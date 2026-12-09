@@ -383,7 +383,7 @@
       "model": "CLOiD",
       "modelKo": "클로이드 · 이족보행",
       "modelUrl": "https://www.lge.co.kr/story/newsroom/236255",
-      "image": "assets/humanoid-placeholder.png",
+      "image": "assets/lg-electronics-concept-lineart.png",
       "imageKind": "placeholder",
       "suppliers": [],
       "summary": "CES 2027에서 소개할 이족보행 기반 클로이드. LG 월드 프리미어는 2027년 1월 5일 라스베이거스 현지 시간 기준으로 예정돼 있습니다.",
@@ -395,9 +395,9 @@
           "date": "2026-12-01",
           "url": "https://www.lge.co.kr/story/newsroom/236255"
         },
-        "note": "공식 초청장에 이족보행 클로이드의 모습이 공개됐습니다. 이 화면은 사용자 요청에 따라 실물 대신 임시 아이콘으로 표시합니다."
+        "note": "공식 초청장에 이족보행 클로이드의 모습이 공개됐습니다. 이 화면은 실물 대신 별도로 제작한 임시 콘셉트를 표시합니다."
       },
-      "note": "실제 클로이드 외형을 재현한 그림이 아닙니다. 공급 관계는 근거를 확인한 뒤 같은 분류체계로 추가합니다."
+      "note": "여러 휴머노이드의 디자인 요소를 조합한 임시 콘셉트입니다. 실제 제품 외형과 다르며 공급 관계는 근거 확인 후 추가합니다."
     },
     {
       "id": "samsung-electronics",
@@ -406,7 +406,7 @@
       "model": "휴머노이드",
       "modelKo": "공식 명칭 확인 전",
       "modelUrl": "https://www.yna.co.kr/view/AKR20261129018800003",
-      "image": "assets/humanoid-placeholder.png",
+      "image": "assets/samsung-electronics-concept-lineart.png",
       "imageKind": "placeholder",
       "suppliers": [],
       "summary": "CES 2027에서 자체 개발 휴머노이드를 공개할 예정이라는 보도. 제조 현장의 작업과 팔·손의 정밀 조작을 중심으로 개발 중인 것으로 전해졌습니다.",
@@ -418,9 +418,9 @@
           "date": "2026-11-29",
           "url": "https://www.yna.co.kr/view/AKR20261129018800003"
         },
-        "note": "CES 공개 일정은 언론 보도 기준으로 분류했습니다. 임시 아이콘은 삼성전자 로봇의 실제 외형을 뜻하지 않습니다."
+        "note": "CES 공개 일정은 언론 보도 기준으로 분류했습니다. 임시 콘셉트는 삼성전자 로봇의 실제 외형을 뜻하지 않습니다."
       },
-      "note": "임시 휴머노이드 아이콘입니다. 실제 외형·공식 모델명·공급 관계를 확인하면 교체합니다."
+      "note": "여러 휴머노이드의 디자인 요소를 조합한 임시 콘셉트입니다. 실제 제품 외형과 다르며 공급 관계는 근거 확인 후 추가합니다."
     }
   ]
 }

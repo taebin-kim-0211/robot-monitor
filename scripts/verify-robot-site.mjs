@@ -53,6 +53,12 @@ for(const id of ['lg-electronics','samsung-electronics']){
   assert.ok(/^https:\/\//.test(maker.announcement.source.url));
 }
 assert.equal(makers[0].suppliers[0].evidence,'ir');
+assert.notEqual(makers.find(m=>m.id==='lg-electronics').image,makers.find(m=>m.id==='samsung-electronics').image);
+const quoteApp=readFileSync(new URL('../dist/robot/app.js',import.meta.url),'utf8');
+assert.ok(quoteApp.includes('beforeQuotes')&&quoteApp.includes('changeFlash.has(s.id)'));
+assert.ok(readFileSync(new URL('../dist/robot/lib/quote-motion.js',import.meta.url),'utf8').includes('visibleQuote'));
+assert.ok(readFileSync(new URL('../dist/robot/index.html',import.meta.url),'utf8').includes('robot-quote-motion.css'));
+assert.ok(readFileSync(new URL('../dist/robot/robot-quote-motion.css',import.meta.url),'utf8').includes('prefers-reduced-motion'));
 const evidenceJs=readFileSync(new URL('../dist/robot/lib/robot-evidence.js',import.meta.url),'utf8');
 assert.ok(evidenceJs.includes('IR 소통')&&evidenceJs.includes('renderEvidenceLegend'));
 const atlas=makers.find(m=>m.id==='boston-dynamics');
@@ -93,4 +99,5 @@ for(const page of ['index','autonomy','news','events','positions','manufacturers
 }
 for(const file of ['robot-news-page.js','robot-events-page.js','robot-news-alerts.js','lib/robot-news.js','lib/robot-news-feed.js'])assert.ok(readFileSync(new URL('../dist/robot/'+file,import.meta.url),'utf8').length>100);
 console.log('robot-site verified: 54 domestic + 5 overseas, historical caps, isolated robot news, events and navigation');
+
 

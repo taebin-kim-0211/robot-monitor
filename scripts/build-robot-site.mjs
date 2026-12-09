@@ -8,6 +8,7 @@ import { krxDate } from '../public/lib/sector-index.js';
 import { historicalMarket,filterStockHistory,filterStockFinance } from '../src/robot-history.mjs';
 import {fetchMainlandStock,tradingCurrencyFinance,financeIssue} from '../src/robot-global.mjs';
 import { buildRobotNews } from './build-robot-news.mjs';
+import { applyRobotQuoteMotion } from './lib/robot-quote-motion.mjs';
 
 const root = new URL('../dist/',import.meta.url), out = new URL('robot/',root);
 const members = JSON.parse(await readFile(new URL('../data/robot-members.json',import.meta.url),'utf8'));
@@ -144,7 +145,7 @@ common='import { loadRobotAlertData } from "./lib/robot-alert-feed.js";\n'+commo
 await write('common.js',common);
 const rename = text=>text.replaceAll('사이버보안','로봇').replaceAll('보안주','로봇주');
 const directHeat=/fetch\(`\$\{path\}\?minute=\$\{Math\.floor\(Date\.now\(\) \/ 60000\)\}`,[\s\S]*?\.then\(response => response\.ok \? response\.json\(\) : null\)/g;
-let app=rename(await source('app.js'));
+let app=applyRobotQuoteMotion(rename(await source('app.js')));
 if (!directHeat.test(app)) throw new Error('Review upstream short-heat fetch before adapting alerts.');
 directHeat.lastIndex=0;
 app=app.replace(directHeat,'loadJson("data/short-heat.json")');
@@ -203,7 +204,7 @@ for (const [name,title] of [['autonomy','자율주행'],['news','로봇 뉴스']
   await write(`${name}.html`,`<!doctype html><html lang="ko" data-default-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${title} | 로봇 모니터</title><link rel="icon" href="data:,"><link rel="stylesheet" href="styles.css">${name==='events'?'<link rel="stylesheet" href="events.css">':''}<script src="theme.js"></script></head><body class="app ${name==='events'?'events-page':''}">${header.replace('<span id="status-text">자료 구성 예정</span>','')}<main class="robot-page" id="robot-page" data-page="${name}"><p>자료를 불러오는 중입니다.</p></main><script type="module" src="${pageScript}"></script></body></html>`);
 }
 await write('quantum.html','<!doctype html><html lang="ko"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=autonomy.html"><title>자율주행 | 로봇 모니터</title><a href="autonomy.html">자율주행으로 이동</a></html>');
-for(const file of ['robot-pages.js','robot-pages.css','robot-manufacturers.js','robot-manufacturers.css','robot-supply-map.js','robot-news-page.js','robot-events-page.js','robot-briefing.css','robot-news-alerts.js','robot-news-alerts.css','lib/robot-news.js','lib/robot-news-feed.js','lib/robot-evidence.js'])await cp(new URL('../public/'+file,import.meta.url),new URL(file,out));
+for(const file of ['robot-pages.js','robot-pages.css','robot-manufacturers.js','robot-manufacturers.css','robot-supply-map.js','robot-news-page.js','robot-events-page.js','robot-briefing.css','robot-news-alerts.js','robot-news-alerts.css','lib/robot-news.js','lib/robot-news-feed.js','lib/robot-evidence.js','lib/quote-motion.js','robot-quote-motion.css'])await cp(new URL('../public/'+file,import.meta.url),new URL(file,out));
 let activityLib=await readFile(new URL('lib/market-activity.js',out),'utf8');
 activityLib=activityLib.replace('"1Y": "1년"','"1Y": "1년", "3Y":"3년", "5Y":"5년", "ALL":"전체"').replace('"1Y": 12','"1Y": 12, "3Y":36, "5Y":60, "ALL":1200');
 await write('lib/market-activity.js',activityLib);
@@ -223,6 +224,7 @@ for(const file of [...js,...(await entries(out)).filter(p=>/\.html$/.test(p.path
     text=text.replace(/(<a\b[^>]*class="brand"[^>]*>\s*)<svg\b[\s\S]*?<\/svg>/,(_,brand)=>brand+robotMark);
     const current=file.pathname.split('/').at(-1);
     if(current==='manufacturers.html')text=text.replace('</head>','<link rel="stylesheet" href="robot-manufacturers.css"></head>');
+    if(current==='index.html')text=text.replace('</head>','<link rel="stylesheet" href="robot-quote-motion.css"></head>');
     const navigation=[['index','종목'],['autonomy','자율주행'],['market-alerts','시장경보'],['news','뉴스'],
       ['market-composition','시총 구성'],['events','주요 이벤트'],['positions','밸류체인'],['manufacturers','완성로봇사별']];
     text=text.replace(/<nav aria-label="페이지">[\s\S]*?<\/nav>/,
@@ -237,4 +239,5 @@ for(const file of [...js,...(await entries(out)).filter(p=>/\.html$/.test(p.path
 }
 await write('robots.txt','User-agent: *\nDisallow: /\n');
 console.log(JSON.stringify({robotStocks:stocks.length,capEok:cap,history:details.filter(x=>x.value?.history?.length).length,financials:stocks.filter(s=>s.f?.rev!=null).length,revision}));
+
 

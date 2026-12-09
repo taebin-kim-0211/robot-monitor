@@ -1,0 +1,9 @@
+/* Both markets use the same direction flash; only changed values move. */
+.grid .quote-change { display: inline-block; font-variant-numeric: tabular-nums; }
+@keyframes quote-change-up { from { transform: translateY(4px); opacity: .35; } to { transform: translateY(0); opacity: 1; } }
+@keyframes quote-change-down { from { transform: translateY(-4px); opacity: .35; } to { transform: translateY(0); opacity: 1; } }
+.grid td.flash-up .quote-change { animation: quote-change-up .45s ease-out; }
+.grid td.flash-down .quote-change { animation: quote-change-down .45s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .grid td.flash-up .quote-change, .grid td.flash-down .quote-change { animation: none; }
+}

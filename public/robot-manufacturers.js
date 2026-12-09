@@ -76,11 +76,11 @@ export function renderManufacturerMap(root,snapshot,data){
       </header>
       <div class="oem-supply-toolbar"><span>공급 근거와 진행 단계를 구분해 표시합니다</span>${renderEvidenceLegend()}</div>
       <div class="oem-map${maker.imageKind==='placeholder'?' oem-placeholder-map':''}" data-selected="all">
-        <div class="oem-map-caption"><span class="oem-caption-dot"></span> ${suppliers.length?'손을 클릭하면 부품 구조 확대':maker.imageKind==='placeholder'?'임시 아이콘 · 실제 모델 외형 아님':'공급 관계 추가 예정'}</div>
+        <div class="oem-map-caption"><span class="oem-caption-dot"></span> ${suppliers.length?'손을 클릭하면 부품 구조 확대':maker.imageKind==='placeholder'?'임시 콘셉트 · 실제 모델 외형 아님':'공급 관계 추가 예정'}</div>
         <div class="oem-stage">
-          <img class="oem-robot-art" src="${esc(maker.image)}" width="1024" height="1536" alt="${esc(maker.name)} ${esc(maker.model)} ${maker.imageKind==='placeholder'?'임시 아이콘 · 실제 외형 아님':'설명용 전신 라인아트'}" fetchpriority="high">
+          <img class="oem-robot-art" src="${esc(maker.image)}" width="1024" height="1536" alt="${esc(maker.name)} ${esc(maker.model)} ${maker.imageKind==='placeholder'?'임시 콘셉트 · 실제 외형 아님':'설명용 전신 라인아트'}" fetchpriority="high">
           ${suppliers.map(s=>`<button type="button" class="oem-hotspot oem-${esc(s.id)}${s.detail?' oem-detail-hotspot':''}" data-oem-select="${esc(s.id)}" aria-pressed="false" aria-label="${esc(s.part)} ${esc(s.stock.name)}${s.detail?' 확대 구조 보기':' 연결 강조'}" ${s.detail?'data-detail-trigger aria-controls="oem-hand-detail" aria-expanded="false"':''} style="left:${Number(s.anchor.x)}%;top:${Number(s.anchor.y)}%"><span>${s.number}</span></button>`).join('')}
-          <span class="oem-figure-label">${maker.imageKind==='placeholder'?'임시 아이콘 · 실제 외형 아님':esc(maker.model.toUpperCase())}</span>
+          <span class="oem-figure-label">${maker.imageKind==='placeholder'?'임시 콘셉트 · 실제 외형 아님':esc(maker.model.toUpperCase())}</span>
         </div>
         ${suppliers.length?`<svg class="oem-connectors" viewBox="0 0 1200 800" preserveAspectRatio="none" aria-hidden="true">
           <g class="oem-wire oem-face" data-oem-wire="face"><path d="M${connectorStart('face')} H480 L425 160 H324"/><circle cx="324" cy="160" r="3"/></g>
@@ -96,7 +96,7 @@ export function renderManufacturerMap(root,snapshot,data){
         </article>`).join('')}
       </div>
       <footer class="oem-map-footnote"><p>${esc(maker.note)}</p><a href="${safeLink(maker.modelUrl)}" target="_blank" rel="noopener noreferrer">${esc(maker.name)} 모델 정보 ↗</a></footer>
-      <p class="oem-art-note">${maker.imageKind==='placeholder'?'실제 제품 외형을 나타내지 않는 임시 휴머노이드 아이콘':esc(maker.model)+' 외형을 참고한 설명용 라인아트 · 실제 설계도 아님'}</p>
+      <p class="oem-art-note">${maker.imageKind==='placeholder'?'여러 휴머노이드의 디자인 요소를 조합한 임시 콘셉트 · 실제 제품 외형 아님':esc(maker.model)+' 외형을 참고한 설명용 라인아트 · 실제 설계도 아님'}</p>
       <p class="oem-screen-reader" data-oem-announcement aria-live="polite"></p>
     </section>`;
   const map=root.querySelector('.oem-map'),detail=root.querySelector('.oem-detail');
@@ -153,4 +153,5 @@ export function renderManufacturerMap(root,snapshot,data){
   };
   draw(initial);
 }
+
 
