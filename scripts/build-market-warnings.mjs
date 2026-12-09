@@ -55,7 +55,9 @@ const [indices, histories, regularCloses, marketQuotes, statusChecks, notices] =
 ]);
 const byMarket = Object.fromEntries(indices);
 const { official, errors, officialCheckedAt, fallbackLevels } = notices;
-if (fallbackLevels.length < 3) await addReleaseReviews(official, stocks, today);
+// A full-market backup may have release details only for the original security stocks.
+// Try the selected stocks' designation documents even when all three lists used a backup.
+await addReleaseReviews(official, stocks, today);
 
 // The overnight build also prepares the next KRX session before its first quote.
 const calendarScript = [

@@ -133,6 +133,13 @@ const hash=createHash('sha256');for(const file of js) hash.update(await readFile
 const revision=hash.digest('hex').slice(0,12);
 for(const file of [...js,...(await entries(out)).filter(p=>/\.html$/.test(p.pathname))]) {
   let text=await readFile(file,'utf8');
+  if(file.pathname.endsWith('.html')) {
+    const current=file.pathname.split('/').at(-1);
+    const navigation=[['index','종목'],['quantum','양자보안'],['market-alerts','시장경보'],['news','뉴스'],
+      ['market-composition','시총 구성'],['events','주요 이벤트'],['positions','밸류체인']];
+    text=text.replace(/<nav aria-label="페이지">[\s\S]*?<\/nav>/,
+      '<nav aria-label="페이지">'+navigation.map(([name,label])=>`<a href="${name}.html"${current===name+'.html'?' aria-current="page"':''}>${label}</a>`).join('')+'</nav>');
+  }
   text=text.replace(/(\.\.?\/[^"'\s]+\.js)(?:\?[^"'\s]*)?/g,`$1?v=${revision}`)
     .replace(/((?:src|href)="[^"?]+\.(?:js|css))(?:\?[^" ]*)?"/g,`$1?v=${revision}"`);
   await writeFile(file,text);
