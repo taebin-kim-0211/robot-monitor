@@ -87,7 +87,258 @@
       "summary": "산업 현장의 작업을 수행하는 전동식 휴머노이드",
       "status": "산업용 휴머노이드",
       "suppliers": [],
-      "note": "공급 기업과 제품을 확인하는 대로 해당 부위에 연결합니다."
+      "note": "공식 발표와 언론 보도를 구분했습니다. 부위 표시는 기능을 설명하기 위한 위치이며, 배터리·연산 장치·관절 구조물의 정확한 내부 배치도는 아닙니다. 기업별 확정 계약금액·납품 수량은 공개 자료에서 확인되지 않았습니다.",
+      "reviewedAt": "2026-12-10",
+      "sources": {
+        "mobis": {
+          "label": "Boston Dynamics 공식 발표",
+          "date": "2026-01-07",
+          "url": "https://bostondynamics.com/news/hyundai-mobis-forms-strategic-collaboration-framework-with-boston-dynamics/"
+        },
+        "etnews": {
+          "label": "전자신문 공급망 보도",
+          "date": "2026-10-26",
+          "url": "https://m.etnews.com/20261026000283"
+        },
+        "hankyung": {
+          "label": "한국경제 공급망 보도",
+          "date": "2026-10-27",
+          "url": "https://www.hankyung.com/article/2026102787761"
+        },
+        "namuga": {
+          "label": "나무가 홈페이지 게재 기사",
+          "date": "2026-10-19",
+          "url": "https://namuga.com/kor/invest/news_view.php?v_seqno=400"
+        },
+        "il": {
+          "label": "한국경제 · 지엘리서치 인용",
+          "date": "2026-11-27",
+          "url": "https://www.hankyung.com/article/202611274051i"
+        },
+        "nvidia": {
+          "label": "Boston Dynamics 공식 발표",
+          "date": "2025-03-18",
+          "url": "https://bostondynamics.com/news/boston-dynamics-expands-collaboration-with-nvidia/"
+        }
+      },
+      "supplyGroups": [
+        {
+          "id": "vision",
+          "part": "눈 · 헤드 모듈",
+          "side": "left",
+          "color": "#6ad6ff",
+          "anchor": {
+            "x": 45,
+            "y": 11
+          },
+          "suppliers": [
+            {
+              "companyId": "mobis",
+              "name": "현대모비스",
+              "product": "메인 카메라 · 헤드 모듈",
+              "status": "공급 선정 보도",
+              "evidence": "reported",
+              "sources": [
+                "etnews",
+                "hankyung"
+              ]
+            },
+            {
+              "companyId": "namuga",
+              "name": "나무가",
+              "product": "카메라 모듈 · 현대모비스 협력",
+              "status": "공급 선정 보도",
+              "evidence": "reported",
+              "sources": [
+                "etnews",
+                "namuga"
+              ]
+            },
+            {
+              "companyId": "il",
+              "name": "아이엘",
+              "product": "헤드램프 · 광학 관련 부품",
+              "status": "참여 전망",
+              "evidence": "outlook",
+              "sources": [
+                "hankyung",
+                "il"
+              ]
+            }
+          ],
+          "note": "나무가는 휴머노이드 카메라 공급 확정을 밝혔지만 고객명을 공개하지 않았습니다. 아틀라스와 현대모비스 연결은 전자신문 보도 기준입니다. 아이엘은 11/27 리서치 인용 기사에서도 참여 전망으로 표현돼 확정과 구분했습니다."
+        },
+        {
+          "id": "actuation",
+          "part": "전신 관절",
+          "side": "right",
+          "color": "#c5adff",
+          "anchor": {
+            "x": 61,
+            "y": 23.5
+          },
+          "suppliers": [
+            {
+              "companyId": "mobis",
+              "name": "현대모비스",
+              "product": "관절 구동 액추에이터",
+              "status": "공급 협약",
+              "evidence": "official",
+              "sources": [
+                "mobis",
+                "etnews"
+              ]
+            }
+          ],
+          "note": "보스턴다이내믹스가 아틀라스 액추에이터 공급 협력을 공식 발표했습니다. 전량 공급은 10/26 전자신문 보도 기준이며, 표시점은 어깨를 예로 든 전신 관절의 기능 위치입니다."
+        },
+        {
+          "id": "hands",
+          "part": "손 · 그리퍼",
+          "side": "right",
+          "color": "#efb866",
+          "anchor": {
+            "x": 66,
+            "y": 55
+          },
+          "suppliers": [
+            {
+              "companyId": "mobis",
+              "name": "현대모비스",
+              "product": "그리퍼 · 로봇 손",
+              "status": "공급 보도",
+              "evidence": "reported",
+              "sources": [
+                "hankyung"
+              ]
+            },
+            {
+              "companyId": "mcnex",
+              "name": "엠씨넥스",
+              "product": "손 카메라",
+              "status": "공급 선정 보도",
+              "evidence": "reported",
+              "sources": [
+                "etnews"
+              ]
+            },
+            {
+              "companyId": "cammsys",
+              "name": "캠시스",
+              "product": "손 카메라",
+              "status": "공급 선정 보도",
+              "evidence": "reported",
+              "sources": [
+                "etnews"
+              ]
+            }
+          ],
+          "note": "손 카메라는 작업 대상을 인식하는 용도로 보도됐습니다. 손가락·손바닥 안의 정확한 장착 위치와 업체별 배분은 공개되지 않았습니다. 현대모비스 그리퍼는 액추에이터 공식 협약과 별도의 보도 근거입니다."
+        },
+        {
+          "id": "power",
+          "part": "몸통 · 배터리",
+          "side": "left",
+          "color": "#76d5b4",
+          "anchor": {
+            "x": 47,
+            "y": 31
+          },
+          "suppliers": [
+            {
+              "companyId": "samsung-sdi",
+              "name": "삼성SDI",
+              "product": "원통형 배터리",
+              "status": "공급 선정 보도",
+              "evidence": "reported",
+              "sources": [
+                "etnews",
+                "hankyung"
+              ]
+            },
+            {
+              "companyId": "lges",
+              "name": "LG에너지솔루션",
+              "product": "원통형 배터리",
+              "status": "공급 선정 보도",
+              "evidence": "reported",
+              "sources": [
+                "etnews",
+                "hankyung"
+              ]
+            }
+          ],
+          "note": "두 회사가 배터리 공급망에 참여한다고 보도됐습니다. 몸통 표시는 전원계의 개념 위치이며, 실제 팩 배치와 회사별 셀 수·물량은 확정 수치로 표시하지 않았습니다."
+        },
+        {
+          "id": "structure",
+          "part": "관절 연결 구조",
+          "side": "right",
+          "color": "#d4c08e",
+          "anchor": {
+            "x": 33,
+            "y": 69.5
+          },
+          "suppliers": [
+            {
+              "companyId": "ctr",
+              "name": "씨티알(CTR)",
+              "product": "컨트롤암",
+              "status": "공급 계획 보도",
+              "evidence": "reported",
+              "sources": [
+                "hankyung"
+              ]
+            }
+          ],
+          "note": "한국경제가 컨트롤암 공급사로 지목한 법인명은 씨티알입니다. 종목 목록의 씨티알모빌리티를 직접 공급사로 대체하지 않았습니다. 무릎 부근 표시는 관절 연결 구조의 개념 위치입니다."
+        },
+        {
+          "id": "compute",
+          "part": "AI 연산",
+          "side": "left",
+          "color": "#91bfff",
+          "anchor": {
+            "x": 47,
+            "y": 41
+          },
+          "suppliers": [
+            {
+              "companyId": "nvidia",
+              "name": "엔비디아",
+              "product": "Jetson Thor 컴퓨팅 플랫폼",
+              "status": "플랫폼 협력",
+              "evidence": "official",
+              "sources": [
+                "nvidia"
+              ]
+            }
+          ],
+          "note": "아틀라스의 Jetson Thor 활용과 협력을 보스턴다이내믹스가 공식 발표했습니다. 그림의 표시는 연산 기능을 뜻하며 실제 컴퓨터 탑재 위치는 특정하지 않습니다."
+        },
+        {
+          "id": "charging",
+          "part": "외부 충전",
+          "side": "right",
+          "color": "#ed9dc2",
+          "anchor": null,
+          "suppliers": [
+            {
+              "companyId": "bh-evs",
+              "name": "비에이치 EVS",
+              "product": "배터리 충전 솔루션",
+              "status": "공급 보도",
+              "evidence": "reported",
+              "sources": [
+                "etnews",
+                "hankyung"
+              ],
+              "relationship": "비에이치 자회사"
+            }
+          ],
+          "note": "직접 공급 주체는 비에이치 EVS로 보도됐습니다. 관련 상장사는 모회사 비에이치이며, 충전 솔루션은 로봇 몸속 부품처럼 표시하지 않았습니다."
+        }
+      ]
     },
     {
       "id": "figure-ai",

@@ -1,4 +1,5 @@
 import {esc} from './common.js';
+import {renderSupplyMap} from './robot-supply-map.js';
 
 const safeLink=url=>/^https?:\/\//.test(url||'')?esc(url):'#';
 const field=value=>value?esc(value):'<span class="oem-unfilled">입력 예정</span>';
@@ -50,6 +51,7 @@ export function renderManufacturerMap(root,snapshot,data){
   const initial=location.hash.slice(1);
   const draw=(id,focusSelector=false)=>{
   const maker=manufacturers.find(m=>m.id===id)||manufacturers[0];
+  if(maker.supplyGroups?.length){renderSupplyMap(root,maker,manufacturers,draw,focusSelector);return;}
   const stocks=new Map(snapshot.stocks.map(stock=>[stock.id,stock]));
   const suppliers=maker.suppliers.map((supplier,index)=>({...supplier,stock:stocks.get(supplier.stockId),number:String(index+1).padStart(2,'0')}));
   // The centered 2:3 artwork occupies 533.33 x 800 in the 1200 x 800 map.

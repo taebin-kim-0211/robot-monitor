@@ -35,6 +35,20 @@ assert.equal(makers[0].suppliers[0].part,'눈');
 for(const m of makers)assert.ok(readFileSync(new URL('../dist/robot/'+m.image,import.meta.url)).length>10000);
 const makerJs=readFileSync(new URL('../dist/robot/robot-manufacturers.js',import.meta.url),'utf8');
 assert.ok(!makerJs.includes('pointerenter')&&!makerJs.includes('data-detail-pin'));
+const atlas=makers.find(m=>m.id==='boston-dynamics');
+assert.equal(atlas.supplyGroups.length,7);
+assert.equal(new Set(atlas.supplyGroups.flatMap(g=>g.suppliers.map(s=>s.companyId))).size,10);
+for(const group of atlas.supplyGroups){
+  assert.ok(group.suppliers.length>0);
+  if(group.anchor)assert.ok(group.anchor.x>=0&&group.anchor.x<=100&&group.anchor.y>=0&&group.anchor.y<=100);
+  for(const supplier of group.suppliers){
+    assert.ok(['official','reported','outlook'].includes(supplier.evidence));
+    assert.ok(supplier.sources.length>0);
+    for(const id of supplier.sources){assert.ok(/^https:\/\//.test(atlas.sources[id]?.url));assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(atlas.sources[id]?.date));}
+  }
+}
+assert.equal(atlas.supplyGroups.find(g=>g.id==='charging').anchor,null,'Charging must not be drawn as a body component');
+assert.ok(readFileSync(new URL('../dist/robot/robot-supply-map.js',import.meta.url),'utf8').includes('renderSupplyMap'));
 assert.deepEqual(read('stock-scores.json'),{});
 assert.equal(read('financials.json'),null);
 const warnings=read('market-warnings.json'), heat=read('short-heat.json');
@@ -59,3 +73,4 @@ for(const page of ['index','autonomy','news','events','positions','manufacturers
 }
 for(const file of ['robot-news-page.js','robot-events-page.js','robot-news-alerts.js','lib/robot-news.js','lib/robot-news-feed.js'])assert.ok(readFileSync(new URL('../dist/robot/'+file,import.meta.url),'utf8').length>100);
 console.log('robot-site verified: 54 domestic + 5 overseas, historical caps, isolated robot news, events and navigation');
+
