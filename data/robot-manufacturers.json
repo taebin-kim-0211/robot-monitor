@@ -7,7 +7,7 @@
       "model": "Optimus",
       "modelKo": "옵티머스",
       "modelUrl": "https://www.tesla.com/SI",
-      "image": "assets/optimus-lineart.png",
+      "image": "assets/optimus-reference-lineart.png",
       "suppliers": [
         {
           "id": "face",
@@ -17,8 +17,8 @@
           "supplyScale": null,
           "basis": "user",
           "anchor": {
-            "x": 52,
-            "y": 12.5
+            "x": 48,
+            "y": 7.5
           },
           "productNote": "눈의 카메라 모듈 적용 예정",
           "status": "공급 예정",
@@ -32,8 +32,8 @@
           "supplyScale": null,
           "basis": "company-material-and-research",
           "anchor": {
-            "x": 69,
-            "y": 51
+            "x": 63,
+            "y": 52
           },
           "productNote": "전자부품을 실장한 유연 회로 모듈",
           "status": "샘플 평가",
@@ -58,8 +58,8 @@
           "basis": "company-and-interview",
           "basisLabel": "회사 발표 · 대표 인터뷰",
           "anchor": {
-            "x": 29,
-            "y": 51
+            "x": 31.5,
+            "y": 48.5
           },
           "sources": [
             {
@@ -82,7 +82,7 @@
       "ticker": "",
       "model": "Atlas",
       "modelKo": "아틀라스",
-      "image": "assets/atlas-lineart.png",
+      "image": "assets/atlas-reference-lineart.png",
       "modelUrl": "https://bostondynamics.com/products/atlas",
       "summary": "산업 현장의 작업을 수행하는 전동식 휴머노이드",
       "status": "산업용 휴머노이드",
@@ -95,7 +95,7 @@
       "ticker": "",
       "model": "Figure 03",
       "modelKo": "피규어 03",
-      "image": "assets/figure-lineart.png",
+      "image": "assets/figure-reference-lineart.png",
       "modelUrl": "https://www.figure.ai/figure",
       "summary": "사람의 공간과 도구에 맞춰 설계한 휴머노이드",
       "status": "3세대 휴머노이드",
@@ -108,7 +108,7 @@
       "ticker": "AGLT",
       "model": "Digit 5",
       "modelKo": "디짓 5",
-      "image": "assets/digit-lineart.png",
+      "image": "assets/digit-reference-lineart.png",
       "modelUrl": "https://www.agilityrobotics.com/solutions/digit-5",
       "summary": "물류·제조 현장의 반복 작업을 위한 휴머노이드",
       "status": "개발 중 · 차세대 모델",
@@ -117,3 +117,4 @@
     }
   ]
 }
+

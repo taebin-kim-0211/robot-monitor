@@ -9,7 +9,7 @@ function renderHandDetail(maker){
     <header class="oem-detail-header"><div><p class="oem-eyebrow">COMPONENT CLOSE-UP</p><h3 id="oem-detail-title" tabindex="-1">손 · 손목 확대 <small>구조 개념도</small></h3></div><div class="oem-detail-actions"><button type="button" data-detail-close aria-label="손 확대 닫기">닫기 <span aria-hidden="true">×</span></button></div></header>
     <div class="oem-detail-body">
       <div class="oem-hand-visual">
-        <div class="oem-hand-crop" aria-hidden="true"><svg viewBox="650 680 125 195"><image href="${esc(maker.image)}" width="1024" height="1536"/></svg><span>손 확대</span></div>
+        <div class="oem-hand-crop" aria-hidden="true"><svg viewBox="585 705 125 190"><image href="${esc(maker.image)}" width="1024" height="1536"/></svg><span>손 확대</span></div>
         <svg class="oem-hand-diagram" viewBox="0 0 460 540" role="img" aria-labelledby="oem-diagram-hand-title oem-diagram-hand-desc">
           <title id="oem-diagram-hand-title">손의 센서 회로와 관절 완충재 개념도</title><desc id="oem-diagram-hand-desc">금색은 디케이티의 센서용 FPCA 적용 예시, 초록색은 아이씨에이치의 PU 폼 완충층 적용 예시입니다. 실제 옵티머스 내부 설계나 부품 개수를 나타내지 않습니다.</desc>
           <defs><pattern id="oem-detail-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#152b3d" stroke-width=".5"/></pattern><linearGradient id="oem-hand-fill" x2="1" y2="1"><stop stop-color="#17334b" stop-opacity=".65"/><stop offset="1" stop-color="#07131f" stop-opacity=".25"/></linearGradient></defs>
@@ -52,6 +52,12 @@ export function renderManufacturerMap(root,snapshot,data){
   const maker=manufacturers.find(m=>m.id===id)||manufacturers[0];
   const stocks=new Map(snapshot.stocks.map(stock=>[stock.id,stock]));
   const suppliers=maker.suppliers.map((supplier,index)=>({...supplier,stock:stocks.get(supplier.stockId),number:String(index+1).padStart(2,'0')}));
+  // The centered 2:3 artwork occupies 533.33 x 800 in the 1200 x 800 map.
+  const connectorStart=id=>{
+    const {anchor}=suppliers.find(supplier=>supplier.id===id);
+    const artWidth=800*2/3;
+    return `${((1200-artWidth)/2+artWidth*anchor.x/100).toFixed(2)} ${(800*anchor.y/100).toFixed(2)}`;
+  };
   if(suppliers.some(supplier=>!supplier.stock))throw new Error('Unknown manufacturer-map stock');
   root.classList.add('oem-page');
   root.innerHTML=`
@@ -73,9 +79,9 @@ export function renderManufacturerMap(root,snapshot,data){
           <span class="oem-figure-label">${esc(maker.model.toUpperCase())}</span>
         </div>
         ${suppliers.length?`<svg class="oem-connectors" viewBox="0 0 1200 800" preserveAspectRatio="none" aria-hidden="true">
-          <g class="oem-wire oem-face" data-oem-wire="face"><path d="M611 100 H480 L425 160 H324"/><circle cx="324" cy="160" r="3"/></g>
-          <g class="oem-wire oem-hand" data-oem-wire="hand"><path d="M701 408 H784 L820 422 H876"/><circle cx="876" cy="422" r="3"/></g>
-          <g class="oem-wire oem-hand-foam" data-oem-wire="hand-foam"><path d="M488 408 H427 L380 466 H324"/><circle cx="324" cy="466" r="3"/></g>
+          <g class="oem-wire oem-face" data-oem-wire="face"><path d="M${connectorStart('face')} H480 L425 160 H324"/><circle cx="324" cy="160" r="3"/></g>
+          <g class="oem-wire oem-hand" data-oem-wire="hand"><path d="M${connectorStart('hand')} H784 L820 422 H876"/><circle cx="876" cy="422" r="3"/></g>
+          <g class="oem-wire oem-hand-foam" data-oem-wire="hand-foam"><path d="M${connectorStart('hand-foam')} H427 L380 466 H324"/><circle cx="324" cy="466" r="3"/></g>
         </svg>`:''}
         ${suppliers.some(s=>s.detail)?renderHandDetail(maker):`<div class="oem-empty"><span class="oem-eyebrow">MODEL OVERVIEW</span><h3>${esc(maker.model)}</h3><p>${esc(maker.summary)}</p><span class="oem-model-status">${esc(maker.status)}</span><hr><strong>공급 관계 추가 예정</strong><p>기업과 제품을 해당 부위에 연결할 수 있습니다.</p></div>`}
         ${suppliers.map(s=>`<article class="oem-supplier oem-${esc(s.id)}" data-oem-card="${esc(s.id)}" aria-labelledby="oem-${esc(s.id)}-title">
@@ -143,3 +149,4 @@ export function renderManufacturerMap(root,snapshot,data){
   };
   draw(initial);
 }
+
