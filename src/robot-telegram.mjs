@@ -7,6 +7,7 @@ import {activeRobotNewsAlerts} from '../public/lib/robot-news.js';
 import {needsKoreanHeadline,validKoreanHeadline,translateRobotHeadline} from './robot-headline-translations.mjs';
 
 const expectedBot='taebin_robot_space_bot';
+const articleLinkLabel='기사 보기';
 export function validTelegramConfig(value){
   return Boolean(value&&/^\d+:[A-Za-z0-9_-]{20,}$/.test(value.token)&&/^\d+$/.test(String(value.chatId))&&value.botUsername?.toLowerCase()===expectedBot&&Number.isFinite(Date.parse(value.enabledSince)));
 }
@@ -19,14 +20,14 @@ export async function readTelegramConfig(path=join(homedir(),'.config/cybersecur
 }
 export function telegramNewsText(alert){
   const time=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(alert.date));
-  return `🤖 로봇 뉴스 | ${alert.region==='KR'?'국내':'해외'} · ${String(alert.category||'로봇').slice(0,40)}\n\n${String(alert.titleKo||alert.title).slice(0,1400)}\n\n${String(alert.source||'').slice(0,80)} · ${time} KST\n${alert.url}`.slice(0,4096);
+  return `🤖 로봇 뉴스 | ${alert.region==='KR'?'국내':'해외'} · ${String(alert.category||'로봇').slice(0,40)}\n\n${String(alert.titleKo||alert.title).slice(0,1400)}\n\n${String(alert.source||'').slice(0,80)} · ${time} KST\n${articleLinkLabel}`.slice(0,4096);
 }
 export async function sendTelegramNews(config,alert,{request=fetch}={}){
   if(needsKoreanHeadline(alert.title)&&!validKoreanHeadline(alert.titleKo))return {status:'retry',after:300};
   try{
     const response=await request(`https://api.telegram.org/bot${config.token}/sendMessage`,{
       method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(12000),
-      body:JSON.stringify({chat_id:String(config.chatId),text:telegramNewsText(alert),link_preview_options:{is_disabled:true}})
+      body:JSON.stringify({chat_id:String(config.chatId),...telegramNewsMessage(alert),link_preview_options:{is_disabled:true}})
     });
     const body=await response.json();
     if(response.ok&&body.ok===true&&Number.isInteger(body.result?.message_id))return {status:'sent'};
@@ -35,6 +36,14 @@ export async function sendTelegramNews(config,alert,{request=fetch}={}){
     if(body.ok===false)return {status:'retry',after:body.error_code===401||body.error_code===403?3600:60};
     return {status:'uncertain'};
   }catch{return {status:'uncertain'};}
+}
+
+export function telegramNewsMessage(alert){
+  const url=new URL(alert.url);
+  if(!['https:','http:'].includes(url.protocol))throw Error('Invalid article link');
+  const text=telegramNewsText(alert);
+  // Telegram offsets use UTF-16 code units, as does JavaScript String.length.
+  return {text,entities:[{type:'text_link',offset:text.length-articleLinkLabel.length,length:articleLinkLabel.length,url:alert.url}]};
 }
 
 export class RobotTelegramNotifier {
