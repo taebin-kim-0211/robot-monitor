@@ -2,6 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { KiwoomLive, normalizeTick, tradeTime } from '../src/kiwoom-live.mjs';
 import { publicQuotes } from '../src/public-relay.mjs';
+import { quoteRegistration } from '../src/kiwoom-client.mjs';
+import { loadTrackedUniverse } from '../src/universe.mjs';
+
+test('the full tracked universe, including alphanumeric KRX code 0015S0, can subscribe',()=>{
+  const live=new KiwoomLive({client:{},universe:loadTrackedUniverse()});
+  const packet=quoteRegistration(live.selection);
+  assert.ok(packet.data[0].item.includes('0015S0'));
+  assert.ok(packet.data.flatMap(x=>x.item).length<=200);
+});
 
 test('exchange times retain KST and New York DST; stale/future/missing time is rejected',()=>{
   const make=(date,time,receivedAt)=>({type:'FE',receivedAt,values:{22:date,20:time,10:'150',290:'2'}});

@@ -40,7 +40,7 @@ export function expiryMillis(value) {
 
 export function quoteRegistration({ domestic = [], overseas = [] }) {
   const kr = [...new Set(domestic)];
-  if (kr.some(code => !/^\d{6}$/.test(code))) throw new Error('Domestic symbols must be six-digit KRX codes.');
+  if (kr.some(code => !/^[0-9A-Z]{6}$/.test(code))) throw new Error('Domestic symbols must be six-character KRX codes.');
   const us = [...new Map(overseas.map(stock => {
     if (!/^[A-Z][A-Z0-9.-]{0,11}$/.test(stock.symbol) || !EXCHANGE[stock.market]) throw new Error('Unsupported US symbol or exchange.');
     return [`${stock.market}:${stock.symbol}`, { jmcode: stock.symbol, stex_tp: EXCHANGE[stock.market] }];
@@ -114,7 +114,7 @@ export class KiwoomClient {
   // There is intentionally no general-purpose API request method or order/account endpoint.
   stockInfo({ code, market = 'KRX' }) {
     const domestic = market === 'KRX' || market === 'KOSDAQ' || market === 'KOSPI';
-    if (domestic ? !/^\d{6}$/.test(code) : !EXCHANGE[market] || !/^[A-Z][A-Z0-9.-]{0,11}$/.test(code)) return Promise.reject(new Error('Unsupported quote symbol or market.'));
+    if (domestic ? !/^[0-9A-Z]{6}$/.test(code) : !EXCHANGE[market] || !/^[A-Z][A-Z0-9.-]{0,11}$/.test(code)) return Promise.reject(new Error('Unsupported quote symbol or market.'));
     const run = this.#quoteQueue.then(async () => {
       const token = await this.authenticate();
       const delay = this.#nextRequestAt - this.#clock();
