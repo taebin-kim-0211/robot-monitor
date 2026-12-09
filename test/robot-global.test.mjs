@@ -55,3 +55,6 @@ const r=parseMainlandStock(stock,null,chart,fx);
 assert.equal(r.quote.cap,100);assert.equal(r.quote.capKrw,200);assert.equal(r.quote.capEstimated,true);assert.equal(r.quote.tv,null);
 assert.throws(()=>parseMainlandStock({...stock,sharesOutstanding:undefined},null,chart,fx),/mismatch/);
 });
+
+import {financeIssue} from '../src/robot-global.mjs';
+test('identical consecutive source revenue and operating income do not become valuation inputs',()=>{const f={periods:[{ym:'2026-03'},{ym:'2026-06'}],rev:[100,100],op:[10,10],ni:[8,8]};assert.match(financeIssue(f),/중복/);assert.equal(financeIssue({...f,rev:[99,100]}),'');});

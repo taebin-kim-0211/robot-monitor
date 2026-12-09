@@ -64,3 +64,12 @@ export async function fetchMainlandRealtime(stock,{get=url=>getJson(url,{attempt
   ]);
   return parseMainlandStock(stock,quote,chart,fx).quote;
 }
+
+export function financeIssue(finance){
+  if(!finance)return '재무 자료 미확인';
+  if(!isQuarterlyFinance(finance))return '반기 등 비분기 공시: 분기 표에서는 제외';
+  const indices=finance.periods.flatMap((p,i)=>!p.consensus&&finance.rev[i]!=null?[i]:[]);
+  const [a,b]=indices.slice(-2);
+  if(a!=null&&b!=null&&finance.rev[b]>0&&finance.op[b]!=null&&finance.rev[a]===finance.rev[b]&&finance.op[a]===finance.op[b])return '원천 분기 실적 중복: 확인 전 미표시';
+  return '';
+}

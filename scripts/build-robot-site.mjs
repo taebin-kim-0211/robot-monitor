@@ -6,7 +6,7 @@ import { getJson, fetchRealtime, fetchDaily, fetchFinance, fetchIndexRealtime, m
 import { returnBases, financeMetrics, normalizeQuote } from '../public/lib/calc.js';
 import { krxDate } from '../public/lib/sector-index.js';
 import { historicalMarket,filterStockHistory,filterStockFinance } from '../src/robot-history.mjs';
-import {fetchMainlandStock,tradingCurrencyFinance,isQuarterlyFinance} from '../src/robot-global.mjs';
+import {fetchMainlandStock,tradingCurrencyFinance,financeIssue} from '../src/robot-global.mjs';
 import { buildRobotNews } from './build-robot-news.mjs';
 
 const root = new URL('../dist/',import.meta.url), out = new URL('robot/',root);
@@ -72,8 +72,9 @@ for(let i=0;i<overseas.length;i++) {
   if(!(q?.p>0&&q.cap>0&&q.capKrw>0)||!detail?.history.length)throw new Error('Missing overseas quote/cap/history: '+member.id+' '+(globalDetails[i].error||''));
   const originalFinance=filterStockFinance(member,detail.finance);
   const finance=tradingCurrencyFinance(originalFinance,member.cur,fx);
-  const metrics=isQuarterlyFinance(finance)?financeMetrics(finance):null;
-  stocks.push({...member,q,b:returnBases(detail.history,q.at.slice(0,10)),f:metrics?{...metrics,unit:member.cur,reportingCurrency:finance.reportingCurrency}:null,financeNote:originalFinance&&!isQuarterlyFinance(originalFinance)?'반기 공시: 분기 실적 표에서는 제외':''});
+  const financeNote=financeIssue(finance);
+  const metrics=!financeNote?financeMetrics(finance):null;
+  stocks.push({...member,q,b:returnBases(detail.history,q.at.slice(0,10)),f:metrics?{...metrics,unit:member.cur,reportingCurrency:finance.reportingCurrency}:null,financeNote});
 }
 const indexQuotes=await fetchIndexRealtime('KR',['KOSPI','KOSDAQ']);
 indexQuotes.IXIC=(await fetchIndexRealtime('GL',['.IXIC']))['.IXIC'];
@@ -147,6 +148,7 @@ let app=rename(await source('app.js'));
 if (!directHeat.test(app)) throw new Error('Review upstream short-heat fetch before adapting alerts.');
 directHeat.lastIndex=0;
 app=app.replace(directHeat,'loadJson("data/short-heat.json")');
+app=app.replaceAll('네이버 금융에서 열기','종목 정보에서 열기').replace('해외 실적은 최근 확정 분기와 TTM','해외 실적은 확정 분기·TTM · 미확인·반기·중복 원천값은 제외');
 app=app.replace('stock.kind === "GL" && stock.market !== "TSE"','stock.kind === "GL" && stock.country === "US"');
 app=app.replace('stock.q = { p, chg, cap, capKrw, tv, at, st, src,','stock.q = { p, chg, cap, capKrw, tv, at, st, src, capEstimated: live.capEstimates?.[stock.id] ?? stock.q?.capEstimated ?? false,');
 app=app.replace('const money = (stock, d, key) =>', 'const moneyValue = (stock, d, key) =>');
