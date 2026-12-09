@@ -41,3 +41,9 @@ The existing Lightsail service reads `loadServiceUniverse()` and serves both sit
 - Separate robot coverage for annual forecasts, disclosures, treasury shares and short selling.
 
 No credentials belong in this repository. The existing server-side Kiwoom credential files and network access settings are unchanged.
+
+## Telegram delivery
+
+An optional send-only notifier targets the user's existing `@taebin_robot_space_bot` private chat. Run `python3 scripts/setup-robot-telegram.py` interactively on the server: token entry is hidden, `getMe` checks the exact bot, and a known private chat ID or a unique private-chat connection command identifies the recipient. Setup does not change webhooks, consume updates, or alter allowed update types. Existing webhooks/update receivers require a known private chat ID. The helper sends a connection check and writes only `~/.config/cybersecurity-monitor/credentials/telegram.json` with mode 0600. Never paste a token into chat, a browser URL, shell history, or source control.
+
+The running collector discovers configuration on its next one-minute cycle. Only alerts detected after activation enter the private persisted outbox in `ROBOT_ALERTS_DIR/telegram-delivery.json`. Successful deliveries remain deduplicated across restarts; rate-limit rejections retry after Telegram's requested delay. Pending messages expire after six hours. An ambiguous network result is held rather than resent, avoiding a possible duplicate at the cost of a potentially missed message. Private configuration and delivery state never enter the public quote/news endpoints. Removing or renaming the private configuration disables delivery on the next cycle.

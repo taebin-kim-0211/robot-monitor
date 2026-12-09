@@ -35,7 +35,7 @@ export async function collectRobotNews(previous,{now=Date.now(),fetchFeed=fetchN
 }
 
 export class RobotNewsCollector {
-  constructor({directory,log=()=>{}}){this.directory=directory;this.log=log;this.data=null;this.running=false;this.stopped=false;}
+  constructor({directory,log=()=>{},onUpdate=async()=>{}}){this.directory=directory;this.log=log;this.onUpdate=onUpdate;this.data=null;this.running=false;this.stopped=false;}
   async start(){
     await mkdir(this.directory,{recursive:true});this.path=join(this.directory,'robot-news.json');
     this.data=await readFile(this.path,'utf8').then(JSON.parse).catch(()=>null);
@@ -48,6 +48,7 @@ export class RobotNewsCollector {
       this.data=await collectRobotNews(this.data);
       await writeFile(this.path+'.tmp',JSON.stringify(this.data));await rename(this.path+'.tmp',this.path);
       this.log(`Robot news: ${this.data.items.length} articles, ${this.data.feeds.filter(f=>f.ok).length}/3 sources`);
+      await this.onUpdate(this.data);
     }catch{this.log('Robot news update unavailable; retaining last successful collection.');}
     finally{this.running=false;}
   }
