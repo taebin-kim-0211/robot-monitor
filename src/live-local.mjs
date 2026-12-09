@@ -4,6 +4,7 @@
 // 해외와 기준값: 네이버 일괄 시세를 서버에서 주기적으로 받는다(브라우저 직접 호출은 막혀 있다).
 // Universe 서버가 꺼져 있으면 국내도 네이버 주기 조회 값으로 떨어진다.
 import { fetchRealtime, fetchIndexRealtime } from "./naver.mjs";
+import {fetchMainlandRealtime} from "./robot-global.mjs";
 import { round } from "../public/lib/calc.js";
 import { krxDate } from "../public/lib/sector-index.js";
 import { quoteMarket, selectNxtPremarket } from "../public/lib/quote-status.js";
@@ -87,7 +88,8 @@ export class LocalLive {
     const jobs = [
       fetchRealtime("KR", this.domestic.map((stock) => stock.code), { includeNxtPreMarket: true })
         .then((quotes) => absorb(this.domestic, quotes)),
-      fetchRealtime("GL", this.overseas.map((stock) => stock.code)).then((quotes) => absorb(this.overseas, quotes)),
+      fetchRealtime("GL", this.overseas.filter(stock=>!stock.provider).map((stock) => stock.code)).then((quotes) => absorb(this.overseas, quotes)),
+      ...this.overseas.filter(stock=>stock.provider==="eastmoney-yahoo").map(stock=>fetchMainlandRealtime(stock).then(quote=>absorb([stock],{[stock.code]:quote})).catch(error=>this.log("Mainland quote delayed: "+error.message))),
       fetchIndexRealtime("KR", ["KOSPI", "KOSDAQ"]).then((quotes) => { Object.assign(this.idx, quotes); }),
       fetchIndexRealtime("GL", [".IXIC"]).then((quotes) => { if (quotes[".IXIC"]) this.idx.IXIC = quotes[".IXIC"]; }),
     ];
@@ -180,6 +182,7 @@ export class LocalLive {
   snapshot() {
     const q = {};
     const usExt = {};
+    const capEstimates = {};
     const marketSuccessAt = { ...this.marketSuccessAt };
     const now = Date.now();
     const preIds = [];
@@ -193,6 +196,7 @@ export class LocalLive {
       }
       q[stock.id] = [quote.p, quote.chg, quote.cap, quote.capKrw, quote.tv, quote.at, quote.st, quote.src || "naver"];
       if (quote.ext) usExt[stock.id] = quote.ext;
+      capEstimates[stock.id] = quote.capEstimated === true;
       if (quote.st !== "OPEN" && this.nxtPre[stock.id]) preIds.push(stock.id);
     }
     const nxtPre = selectNxtPremarket(this.nxtPre, preIds, now);
@@ -204,7 +208,7 @@ export class LocalLive {
       source: this.feedActive() && fromKiwoom > 0 ? `국내 키움 실시간, 해외 네이버 ${seconds}초` : `네이버 금융 ${seconds}초 갱신`,
       feed: { ...this.feed, active: this.feedActive(), stocks: fromKiwoom },
       naver: this.naver,
-      q, idx: this.idx, usExt,
+      q, idx: this.idx, usExt, capEstimates,
       ...(nxtPre ? { nxtPre } : {}),
     };
   }

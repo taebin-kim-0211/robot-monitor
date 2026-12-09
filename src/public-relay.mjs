@@ -31,8 +31,9 @@ export function publicQuotes(payload, ids, now = Date.now()) {
   }
   const preIds = Object.keys(q).filter(id => /^\d{6}$/.test(id) && q[id][6] !== "OPEN");
   const nxtPre = selectNxtPremarket(payload.nxtPre, preIds, now);
-  const marketSuccessAt = Object.fromEntries(['KR','US','JP'].filter(k=>Number.isFinite(Date.parse(payload.marketSuccessAt?.[k]))).map(k=>[k,payload.marketSuccessAt[k]]));
-  return { asOf: payload.asOf, q, idx, quoteSources, usExt, marketSuccessAt, ...(nxtPre ? { nxtPre } : {}),
+  const marketSuccessAt = Object.fromEntries(['KR','US','JP','CN','HK'].filter(k=>Number.isFinite(Date.parse(payload.marketSuccessAt?.[k]))).map(k=>[k,payload.marketSuccessAt[k]]));
+  const capEstimates=Object.fromEntries(Object.keys(q).filter(id=>typeof payload.capEstimates?.[id]==="boolean").map(id=>[id,payload.capEstimates[id]]));
+  return { asOf: payload.asOf, q, idx, quoteSources, usExt, marketSuccessAt, ...(Object.keys(capEstimates).length?{capEstimates}:{}), ...(nxtPre ? { nxtPre } : {}),
     source: kiwoom ? payload.feed.provider === 'kiwoom-direct' ? "키움 국내·미국 실시간 + 네이버 기준값 10초" : "국내 키움 실시간, 해외 네이버 10초" : "네이버 금융 10초 갱신" };
 }
 

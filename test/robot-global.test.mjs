@@ -46,3 +46,12 @@ test('mixed-market history carries holiday prices forward but never before listi
 
 import {quoteMarket} from '../public/lib/quote-status.js';
 test('Asian exchanges do not use US market status',()=>{assert.equal(quoteMarket({kind:'GL',market:'HKEX',country:'CN'}),'HK');assert.equal(quoteMarket({kind:'GL',market:'SSE STAR',country:'CN'}),'CN');assert.equal(quoteMarket({kind:'GL',market:'TSE'}),'JP');});
+
+test('provider outage uses current quote and explicitly marks share-based estimated cap',()=>{
+const stock={id:'688836',code:'688836.SS',cur:'CNY',sharesOutstanding:1000000,sharesAsOf:'2026-12-09'};
+const chart={chart:{result:[{meta:{symbol:stock.code,currency:'CNY',regularMarketPrice:100,previousClose:125,regularMarketTime:1796799600,priceHint:2},timestamp:[1796799600],indicators:{quote:[{close:[100]}]}}]}};
+const fx={chart:{result:[{meta:{currency:'KRW',regularMarketPrice:200}}]}};
+const r=parseMainlandStock(stock,null,chart,fx);
+assert.equal(r.quote.cap,100);assert.equal(r.quote.capKrw,200);assert.equal(r.quote.capEstimated,true);assert.equal(r.quote.tv,null);
+assert.throws(()=>parseMainlandStock({...stock,sharesOutstanding:undefined},null,chart,fx),/mismatch/);
+});

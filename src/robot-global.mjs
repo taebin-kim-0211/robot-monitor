@@ -3,8 +3,16 @@ import {round} from '../public/lib/calc.js';
 
 // Eastmoney supplies current total market cap; Yahoo supplies adjusted daily prices and CNY/KRW.
 export function parseMainlandStock(stock,quote,chart,fxChart){
-  const row=quote?.data, result=chart?.chart?.result?.[0], meta=result?.meta;
-  const fx=fxChart?.chart?.result?.[0]?.meta?.regularMarketPrice;
+  const result=chart?.chart?.result?.[0], meta=result?.meta;
+  let row=quote?.data;
+  const estimated=!row;
+  if(estimated&&stock.sharesOutstanding>0&&meta?.regularMarketPrice>0){
+    const scale=10**(meta.priceHint||2);
+    row={f57:stock.id,f43:Math.round(meta.regularMarketPrice*scale),f59:meta.priceHint||2,f60:Math.round((meta.previousClose||meta.regularMarketPrice-meta.fulldayChange)*scale),f116:meta.regularMarketPrice*stock.sharesOutstanding,f86:meta.regularMarketTime};
+  }
+  const fxMeta=fxChart?.chart?.result?.[0]?.meta;
+  const fx=fxMeta?.regularMarketPrice;
+  if(fxMeta?.currency&&fxMeta.currency!=='KRW')throw new Error('FX quote currency mismatch');
   if(row?.f57!==stock.id||meta?.symbol!==stock.code||meta.currency!==stock.cur||!(fx>0))throw new Error('Mainland quote identity/currency mismatch');
   const scale=10**row.f59, p=row.f43/scale, previous=row.f60/scale;
   if(!(p>0&&previous>0&&row.f116>0&&row.f86>0))throw new Error('Missing mainland quote/cap');
@@ -15,12 +23,12 @@ export function parseMainlandStock(stock,quote,chart,fxChart){
   const hour=Number(at.slice(11,13)),minute=Number(at.slice(14,16)),hm=hour*60+minute;
   const day=new Date(row.f86*1000).getUTCDay();
   const open=day>0&&day<6&&((hm>=570&&hm<690)||(hm>=780&&hm<900));
-  return {history,finance:null,fx,quote:{p,previousClose:previous,chg:round((p/previous-1)*100,2),cap:round(row.f116/1e6,1),capKrw:round(row.f116*fx/1e8,1),tv:Number.isFinite(row.f48)?round(row.f48*fx/1e8,1):null,at,st:open?'OPEN':'CLOSE',source:'Eastmoney · Yahoo Finance',sourceUrl:'https://quote.eastmoney.com/sh'+stock.id+'.html'}};
+  return {history,finance:null,fx,quote:{capEstimated:estimated,sharesAsOf:estimated?stock.sharesAsOf:null,p,previousClose:previous,chg:round((p/previous-1)*100,2),cap:round(row.f116/1e6,1),capKrw:round(row.f116*fx/1e8,1),tv:Number.isFinite(row.f48)?round(row.f48*fx/1e8,1):null,at,st:open?'OPEN':'CLOSE',source:estimated?'Yahoo Finance · 확인된 주식수로 시총 추정':'Eastmoney · Yahoo Finance',sourceUrl:'https://quote.eastmoney.com/sh'+stock.id+'.html'}};
 }
 
 export async function fetchMainlandStock(stock,{get=getJson}={}){
   const [quote,chart,fx]=await Promise.all([
-    get('https://push2.eastmoney.com/api/qt/stock/get?secid=1.'+stock.id+'&fields=f43,f48,f57,f59,f60,f86,f116'),
+    get('https://push2.eastmoney.com/api/qt/stock/get?secid=1.'+stock.id+'&fields=f43,f44,f45,f46,f47,f48,f57,f58,f59,f60,f86,f116,f117,f170').catch(()=>null),
     get('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(stock.code)+'?range=max&interval=1d'),
     get('https://query1.finance.yahoo.com/v8/finance/chart/CNYKRW=X?range=5d&interval=1d')
   ]);
@@ -44,4 +52,15 @@ export function isQuarterlyFinance(finance){
     const month=s=>Number(s.slice(0,4))*12+Number(s.slice(5,7));
     return month(p.ym)-month(periods[i].ym)===3;
   });
+}
+
+let cachedFx=null;
+// The live collector needs only the latest chart bar; full history is fetched by the site builder.
+export async function fetchMainlandRealtime(stock,{get=url=>getJson(url,{attempts:1}),now=Date.now()}={}){
+  const fxPromise=cachedFx&&now-cachedFx.at<3600000?Promise.resolve(cachedFx.value):get('https://query1.finance.yahoo.com/v8/finance/chart/CNYKRW=X?range=5d&interval=1d').then(value=>{cachedFx={value,at:now};return value;});
+  const [quote,chart,fx]=await Promise.all([
+    get('https://push2.eastmoney.com/api/qt/stock/get?secid=1.'+stock.id+'&fields=f43,f44,f45,f46,f47,f48,f57,f58,f59,f60,f86,f116,f117,f170').catch(()=>null),
+    get('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(stock.code)+'?range=5d&interval=1d'),fxPromise
+  ]);
+  return parseMainlandStock(stock,quote,chart,fx).quote;
 }
