@@ -9,8 +9,56 @@
       "modelUrl": "https://www.tesla.com/SI",
       "image": "assets/optimus-lineart.png",
       "suppliers": [
-        {"id": "face", "part": "얼굴", "stockId": "290740", "product": null, "supplyScale": null, "basis": "user", "anchor": {"x": 52, "y": 12.5}},
-        {"id": "hand", "part": "손", "stockId": "290550", "product": null, "supplyScale": null, "basis": "user", "anchor": {"x": 69, "y": 51}}
+        {
+          "id": "face",
+          "part": "얼굴",
+          "stockId": "290740",
+          "product": null,
+          "supplyScale": null,
+          "basis": "user",
+          "anchor": {
+            "x": 52,
+            "y": 12.5
+          }
+        },
+        {
+          "id": "hand",
+          "part": "손",
+          "stockId": "290550",
+          "product": null,
+          "supplyScale": null,
+          "basis": "user",
+          "anchor": {
+            "x": 69,
+            "y": 51
+          }
+        },
+        {
+          "id": "hand-foam",
+          "part": "손·손목",
+          "stockId": "368600",
+          "product": "폴리우레탄(PU) 폼",
+          "productNote": "손가락·손목 관절 완충",
+          "supplyScale": "로봇당 최소 120여 개 계획",
+          "scaleNote": "전체 적용 수량 · 7/29 대표 인터뷰 · 금액 미확인",
+          "status": "양산 공급 중",
+          "basis": "company-and-interview",
+          "basisLabel": "회사 발표 · 대표 인터뷰",
+          "anchor": {
+            "x": 29,
+            "y": 51
+          },
+          "sources": [
+            {
+              "label": "공급 현황 12/08",
+              "url": "https://www.newspim.com/news/view/20261208000512"
+            },
+            {
+              "label": "대표 인터뷰 07/29",
+              "url": "https://www.newsprime.co.kr/news/article/?no=741922&sec_no=123"
+            }
+          ]
+        }
       ]
     }
   ]

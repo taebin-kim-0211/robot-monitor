@@ -29,15 +29,16 @@ export function renderManufacturerMap(root,snapshot,data){
         <svg class="oem-connectors" viewBox="0 0 1200 800" preserveAspectRatio="none" aria-hidden="true">
           <g class="oem-wire oem-face" data-oem-wire="face"><path d="M611 100 H480 L425 160 H324"/><circle cx="324" cy="160" r="3"/></g>
           <g class="oem-wire oem-hand" data-oem-wire="hand"><path d="M701 408 H784 L820 422 H876"/><circle cx="876" cy="422" r="3"/></g>
+          <g class="oem-wire oem-hand-foam" data-oem-wire="hand-foam"><path d="M488 408 H427 L380 466 H324"/><circle cx="324" cy="466" r="3"/></g>
         </svg>
         ${suppliers.map(s=>`<article class="oem-supplier oem-${esc(s.id)}" data-oem-card="${esc(s.id)}" aria-labelledby="oem-${esc(s.id)}-title">
-          <div class="oem-supplier-part"><span>${s.number}</span>${esc(s.part)}</div>
+          <div class="oem-supplier-part"><span>${s.number}</span>${esc(s.part)}${s.status?`<span class="oem-supply-status">${esc(s.status)}</span>`:''}</div>
           <h3 id="oem-${esc(s.id)}-title"><button type="button" data-oem-select="${esc(s.id)}" aria-pressed="false">${esc(s.stock.name)}<small>${esc(s.stockId)}</small></button></h3>
-          <dl><div><dt>제품 · 부품</dt><dd>${field(s.product)}</dd></div><div><dt>납품 규모</dt><dd>${field(s.supplyScale)}</dd></div></dl>
-          <footer><span>사용자 지정 관계</span><a href="${safeLink(s.stock.url)}" target="_blank" rel="noopener noreferrer">종목 정보 ↗</a></footer>
+          <dl><div><dt>제품 · 부품</dt><dd>${field(s.product)}${s.productNote?`<small class="oem-field-note">${esc(s.productNote)}</small>`:''}</dd></div><div><dt>납품 규모</dt><dd>${field(s.supplyScale)}${s.scaleNote?`<small class="oem-field-note">${esc(s.scaleNote)}</small>`:''}</dd></div></dl>
+          <footer><span>${esc(s.basisLabel||'사용자 지정 관계')}</span><a href="${safeLink(s.stock.url)}" target="_blank" rel="noopener noreferrer">종목 정보 ↗</a>${s.sources?.length?`<nav class="oem-evidence" aria-label="${esc(s.stock.name)} 공급 근거">${s.sources.map(source=>`<a href="${safeLink(source.url)}" target="_blank" rel="noopener noreferrer">${esc(source.label)} ↗</a>`).join('')}</nav>`:''}</footer>
         </article>`).join('')}
       </div>
-      <footer class="oem-map-footnote"><p>얼굴·손 연결은 사용자 지정 기준입니다. 제품과 납품 규모는 추후 입력합니다.</p><a href="${safeLink(maker.modelUrl)}" target="_blank" rel="noopener noreferrer">Tesla 모델 정보 ↗</a></footer>
+      <footer class="oem-map-footnote"><p>액트로·디케이티는 사용자 지정, 아이씨에이치는 회사 발표·대표 인터뷰 기준입니다.</p><a href="${safeLink(maker.modelUrl)}" target="_blank" rel="noopener noreferrer">Tesla 모델 정보 ↗</a></footer>
       <p class="oem-art-note">옵티머스 외형을 참고한 설명용 라인아트</p>
       <p class="oem-screen-reader" data-oem-announcement aria-live="polite"></p>
     </section>`;
@@ -46,6 +47,7 @@ export function renderManufacturerMap(root,snapshot,data){
     if(!selection&&!event.target.closest('[data-oem-reset]'))return;
     const selected=selection?.dataset.oemSelect||'all';
     root.querySelector('.oem-map').dataset.selected=selected;
+    root.querySelectorAll('[data-oem-card],[data-oem-wire]').forEach(element=>element.classList.toggle('is-selected',(element.dataset.oemCard||element.dataset.oemWire)===selected));
     root.querySelectorAll('[data-oem-select]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.oemSelect===selected)));
     root.querySelector('[data-oem-reset]').setAttribute('aria-pressed',String(selected==='all'));
     const supplier=suppliers.find(s=>s.id===selected);
