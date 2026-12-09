@@ -1,10 +1,10 @@
 import { KiwoomClient, loadKiwoomCredentials } from '../src/kiwoom-client.mjs';
 import { KiwoomLive } from '../src/kiwoom-live.mjs';
-import { loadTrackedUniverse, comparisonSectorCodes } from '../src/universe.mjs';
+import { loadServiceUniverse, comparisonSectorCodes } from '../src/universe.mjs';
 import { createQuoteRelay } from '../src/public-relay.mjs';
 
 try {
-  const universe = loadTrackedUniverse(), sectorCodes = comparisonSectorCodes();
+  const universe = loadServiceUniverse(), sectorCodes = comparisonSectorCodes();
   const client = new KiwoomClient({ ...await loadKiwoomCredentials(), mode: process.env.KIWOOM_MODE || 'real' });
   const live = new KiwoomLive({ client, universe, sectorCodes, log: message=>console.log(message) });
   const server = createQuoteRelay({ getPayload:()=>live.snapshot(), ids:universe.stocks.map(s=>s.id),

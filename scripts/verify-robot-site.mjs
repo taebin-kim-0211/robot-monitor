@@ -1,0 +1,18 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const read=p=>JSON.parse(readFileSync(new URL('../dist/robot/data/'+p,import.meta.url),'utf8'));
+const members=read('members.json'), snapshot=read('snapshot.json'), history=read('domestic-market.json'), sectors=read('sectors.json');
+const ids=members.stocks.map(s=>s.id);
+assert.equal(ids.length,54); assert.equal(new Set(ids).size,54);
+assert.deepEqual(snapshot.stocks.map(s=>s.id),ids);
+assert.equal(snapshot.stocks.filter(s=>s.name==='한라캐스트').length,1);
+assert.ok(snapshot.stocks.every(s=>s.kind==='KR'&&s.q.p>0&&s.q.capKrw>0));
+assert.deepEqual(Object.keys(history.bars[0].constituents).sort(),[...ids].sort());
+assert.deepEqual(sectors.groups[0].stocks.map(s=>s.code),ids);
+const sum=snapshot.stocks.reduce((total,s)=>total+s.q.capKrw,0);
+assert.ok(Math.abs(sum-history.bars[0].cap)<0.01);
+assert.ok(Math.abs(snapshot.stocks.reduce((total,s)=>total+s.q.capKrw/sum*100,0)-100)<1e-8);
+assert.deepEqual(read('stock-scores.json'),{});
+assert.equal(read('financials.json'),null);
+assert.ok(!readFileSync(new URL('../dist/robot/index.html',import.meta.url),'utf8').includes('security-alerts.js'));
+console.log('robot-site verified: exact 54 stocks, unique IDs, current caps and 100% weights, isolated datasets');
