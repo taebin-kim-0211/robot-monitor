@@ -11,8 +11,8 @@ function stockCards(groups){return groups.map(group=>`<section class="robot-bloc
   return `<a class="robot-stock" href="${safeLink(s.url)}" target="_blank" rel="noopener"><span>${esc(s.name)} <small>${esc(s.id)}</small></span><b>${money(s.q?.capKrw)}</b><small class="${signClass(s.q?.chg)}">${fmtPct(s.q?.chg)} · ${esc(s.q?.at?.slice(0,10)||'')}</small></a>`;
 }).join('')}</div></section>`).join('');}
 if(page==='positions'){
-  let theme='industrial';
-  const draw=()=>{root.innerHTML=`<h1>로봇 밸류체인</h1><p class="robot-intro">산업용과 휴머노이드 관점으로 보는 현재 종목 목록. 공통 부품·기술은 양쪽에 중복 표시합니다. 관찰 분류는 특정 고객사 납품 확정을 뜻하지 않습니다.</p><div class="seg-switch robot-switch" role="group" aria-label="밸류체인 분류"><button data-chain="industrial" aria-pressed="${theme==='industrial'}">산업용</button><button data-chain="humanoid" aria-pressed="${theme==='humanoid'}">휴머노이드</button></div>${stockCards(content.valueChains[theme])}`;};
+  let theme='subsectors';
+  const draw=()=>{root.innerHTML=`<h1>로봇 밸류체인</h1><p class="robot-intro">소섹터 주분류는 54종목을 한 번씩 배치합니다. 산업용·휴머노이드는 중복 가능한 별도 관찰 태그입니다. 분류는 특정 고객사 납품 확정을 뜻하지 않습니다. <a href="subsectors.html">소섹터 지수·거래대금 ↗</a></p><div class="seg-switch robot-switch" role="group" aria-label="밸류체인 분류"><button data-chain="subsectors" aria-pressed="${theme==='subsectors'}">소섹터</button><button data-chain="industrial" aria-pressed="${theme==='industrial'}">산업용</button><button data-chain="humanoid" aria-pressed="${theme==='humanoid'}">휴머노이드</button></div>${stockCards(content.valueChains[theme])}`;};
   root.addEventListener('click',e=>{const b=e.target.closest('[data-chain]');if(b){theme=b.dataset.chain;draw();}});draw();
 } else if(page==='autonomy') {
   root.innerHTML=`<h1>자율주행</h1><p class="robot-intro">로봇주 목록에서 자율주행과 함께 살펴볼 기업을 모았습니다. 아래 부품군은 연구 관점의 분류이며 세부 고객사·공급 관계는 추가 확인 대상입니다.</p>${stockCards(content.autonomy)}`;

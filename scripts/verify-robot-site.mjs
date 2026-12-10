@@ -3,6 +3,29 @@ import assert from 'node:assert/strict';
 const read=p=>JSON.parse(readFileSync(new URL('../dist/robot/data/'+p,import.meta.url),'utf8'));
 const members=read('members.json'), snapshot=read('snapshot.json'), history=read('domestic-market.json'), sectors=read('sectors.json');
 const ids=members.stocks.map(s=>s.id);
+const classification=read('robot-subsectors.json'),subsectors=read('subsectors.json');
+const classifiedIds=[...classification.groups,...classification.referenceGroups].flatMap(g=>g.ids);
+assert.deepEqual([...classifiedIds].sort(),[...ids].sort());
+assert.equal(new Set(classifiedIds).size,54);
+assert.deepEqual(classification.groups.map(g=>g.ids.length),[8,5,6,9,7,6]);
+assert.ok(classification.groups.find(g=>g.id==='finished').ids.includes('079370'));
+assert.equal(subsectors.groups.length,7);
+assert.ok(subsectors.dates.length>700);
+assert.equal(subsectors.groups.at(-1).ids.length,54);
+for(const g of subsectors.groups){
+ assert.equal(g.bars.length,subsectors.dates.length);
+ for(const row of g.bars){
+  assert.ok(row[2]<=row[1]&&row[4]<=row[5]);
+  if(row[0]!=null)assert.ok(row[1]>0&&row[1]===row[2]&&Number.isFinite(row[0]));
+  if(row[4]===0)assert.equal(row[3],null);
+ }
+ assert.ok(g.bars.slice(-60).some(row=>row[3]>0&&row[4]===row[5]),g.id+' needs recent actual turnover');
+}
+const subsectorPage=readFileSync(new URL('../dist/robot/subsectors.html',import.meta.url),'utf8');
+assert.ok(subsectorPage.includes('robot-subsectors.js')&&subsectorPage.includes('소섹터 지수'));
+const groupedHome=readFileSync(new URL('../dist/robot/index.html',import.meta.url),'utf8');
+assert.ok(groupedHome.includes('소섹터별 분류')&&groupedHome.includes('전체 종목'));
+assert.ok(readFileSync(new URL('../dist/robot/app.js',import.meta.url),'utf8').includes('bindRobotSubsectorControls'));
 const overseas=JSON.parse(readFileSync(new URL('../data/robot-overseas.json',import.meta.url),'utf8'));
 const globalIds=overseas.map(s=>s.id);
 assert.equal(ids.length,54); assert.equal(new Set(ids).size,54);

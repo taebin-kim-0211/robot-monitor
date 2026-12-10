@@ -10,9 +10,13 @@ import {fetchTurnover} from '../src/robot-turnover.mjs';
 import {fetchMainlandStock,tradingCurrencyFinance,financeIssue} from '../src/robot-global.mjs';
 import { buildRobotNews } from './build-robot-news.mjs';
 import { applyRobotQuoteMotion } from './lib/robot-quote-motion.mjs';
+import {createSubsectorData,validateClassification} from '../public/lib/robot-subsector-index.js';
+import {adaptRobotSubsectorTable} from './lib/robot-subsector-ui.mjs';
 
 const root = new URL('../dist/',import.meta.url), out = new URL('robot/',root);
 const members = JSON.parse(await readFile(new URL('../data/robot-members.json',import.meta.url),'utf8'));
+const classification=JSON.parse(await readFile(new URL('../data/robot-subsectors.json',import.meta.url),'utf8'));
+const classified=validateClassification(classification,members.stocks.map(s=>s.id));
 const overseas = JSON.parse(await readFile(new URL('../data/robot-overseas.json',import.meta.url),'utf8'));
 const ids = members.stocks.map(s=>s.id);
 if (ids.length!==54 || new Set(ids).size!==ids.length) throw new Error('Expected exactly 54 unique requested stocks.');
@@ -83,7 +87,9 @@ const indexQuotes=await fetchIndexRealtime('KR',['KOSPI','KOSDAQ']);
 indexQuotes.IXIC=(await fetchIndexRealtime('GL',['.IXIC']))['.IXIC'];
 const benchmarks=await Promise.all([['KOSPI','코스피','KR'],['KOSDAQ','코스닥','KR'],['IXIC','나스닥','GL']].map(async([id,name,kind])=>({id,name,kind,history:await fetchDaily(kind,id==='IXIC'?'.IXIC':id,{...range,type:'index'})})));
 const indices=Object.fromEntries(benchmarks.map(b=>[b.id,{name:b.name,kind:b.kind,q:indexQuotes[b.id],b:returnBases(b.history,b.kind==='GL'?indexQuotes[b.id].at.slice(0,10):date)}]));
-const snapshot={generatedAt:now.toISOString(),source:'네이버 금융 · Eastmoney · Yahoo Finance',universeAsOf:members.asOf,segments:[{id:'robot',label:'로봇'}],countries:{KR:'한국',US:'미국',JP:'일본',CN:'중국'},fx,indices,stocks,
+for(const stock of stocks)stock.seg=stock.kind==='KR'?classified[stock.id].id:'overseas';
+const segments=[...classification.groups.map(g=>({id:g.id,label:g.label,indexed:true})),...classification.referenceGroups.map(g=>({id:g.id,label:g.label,indexed:false})),{id:'overseas',label:'해외 로봇주',indexed:false}];
+const snapshot={generatedAt:now.toISOString(),source:'네이버 금융 · Eastmoney · Yahoo Finance',universeAsOf:members.asOf,segments,countries:{KR:'한국',US:'미국',JP:'일본',CN:'중국'},fx,indices,stocks,
   coverage:{total:stocks.length,quote:stocks.filter(s=>s.q?.p>0).length,history:stocks.filter(s=>s.b).length},warnings:[]};
 await write('data/snapshot.json',snapshot);
 await write('data/members.json',members);
@@ -119,7 +125,11 @@ const sectorStocks=Object.fromEntries(stocks.map(s=>[s.id,{cap:s.q.capKrw,p:s.q.
 await write('data/sectors.json',{generatedAt:now.toISOString(),membershipAsOf:members.asOf,
   groups:[{id:'security',name:'국내 로봇주',reference:'사용자 지정 국내 54종목',asOf:members.asOf,stocks:domesticStocks.map(s=>({code:s.id,name:s.name}))},
   {id:'overseas',name:'해외 로봇주',reference:overseas.map(s=>s.name).join('·')+', 현지 통화 수익률. 각 종목 상장 이후만 포함',asOf:members.asOf,stocks:stocks.filter(s=>s.kind==='GL').map(s=>({code:s.id,name:s.name}))}],stocks:sectorStocks,benchmarks});
-await cp(new URL('../data/robot-content.json',import.meta.url),new URL('data/robot-content.json',out));
+await write('data/subsectors.json',createSubsectorData(classification,stocks,sectorStocks,benchmarks,now));
+await write('data/robot-subsectors.json',classification);
+const content=JSON.parse(await readFile(new URL('../data/robot-content.json',import.meta.url),'utf8'));
+content.valueChains.subsectors=[...classification.groups,...classification.referenceGroups].map(g=>({title:g.label,ids:g.ids}));
+await write('data/robot-content.json',content);
 await cp(new URL('../data/robot-manufacturers.json',import.meta.url),new URL('data/robot-manufacturers.json',out));
 await mkdir(new URL('assets/',out),{recursive:true});
 const manufacturers=JSON.parse(await readFile(new URL('../data/robot-manufacturers.json',import.meta.url),'utf8'));
@@ -161,9 +171,10 @@ app+='\nfunction money(stock,d,key){return moneyValue(stock,d,key)+(key===\"cap\
 app=app.replace('stock.kind === "KR" ? filings.get(stock.id) : f','stock.kind === "KR" ? filings.get(stock.id) || f : f');
 app=app.replace("'국내 TTM 공시 자료 없음'","'국내 실적: 네이버 최근 확정 분기 / TTM, 연간 컨센서스 별도 연결 예정'");
 app=app.replace('    </article>`;', '      <p class="robot-kpi-note">${kind === "GL" ? "현지 통화 수익률 · 합산 시총은 원화 환산 · 종목별 상장 전 제외" : "현재 54종목 · 기업 전체 시총 기준"}</p>\n    </article>`;');
-await write('app.js',app);
 let home=rename(await source('index.html')).replace(/<script[^>]+src="security-alerts\.js[^>]*><\/script>/g,'');
-home=home.replace('<main>','<main><p class="robot-scope">국내 로봇주 54종목 · 해외 로봇주 5종목 · 기업 전체 시총 기준</p>');
+({app,home}=adaptRobotSubsectorTable(app,home));
+await write('app.js',app);
+home=home.replace('<main>','<main><p class="robot-scope">국내 54종목 · 6개 소섹터 41종목 / 별도 관리 13종목 · 해외 5종목 · 기업 전체 시총 기준</p>');
 await write('index.html',home);
 let sectors=rename(await source('sectors.js')).replace('rank ? `${ranked.length}개 섹터 중','ranked.length > 1 && rank ? `${ranked.length}개 섹터 중');
 sectors=sectors.replace("const all=data.benchmarks[0].history.map(p=>p.date);", "const lastCommon=data.benchmarks.map(b=>b.history.at(-1).date).sort()[0]; const all=[...new Set(data.benchmarks.flatMap(b=>b.history.map(p=>p.date)))].filter(d=>d<=lastCommon).sort();");
@@ -201,6 +212,7 @@ compositionHtml=compositionHtml.replace('class="kosdaq-share"','class="kosdaq-sh
 compositionHtml=compositionHtml.replace(/<p class="composition-source">[\s\S]*?<\/p>/,'<p class="composition-source">기업 전체 시총 기준. 과거 시총은 현재 주식수와 수정종가로 복원한 추정치이며 당시 증자·감자 등 주식수 변동은 미반영합니다. 해외 원화 시총은 현재 환율 고정. 미국·일본·중국·홍콩의 거래일과 마감 시간은 서로 다릅니다. 상장 전과 AGLT 합병 전 구간은 제외하며, 당시 상장된 현재 목록의 종목만 합산합니다. 따라서 종목 편입 효과가 포함되며 투자 수익률은 첫 화면의 수익률 비교를 이용하세요.</p>');
 await write('market-composition.html',compositionHtml);
 const header=home.match(/<header class="top">[\s\S]*?<\/header>/)[0].replace('aria-current="page"','').replace('불러오는 중','자료 구성 예정');
+await write('subsectors.html',`<!doctype html><html lang="ko" data-default-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>소섹터 지수·거래대금 | 로봇 모니터</title><link rel="icon" href="data:,"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="robot-subsectors.css"><script src="theme.js"></script></head><body class="app">${header.replace('<span id="status-text">자료 구성 예정</span>','')}<main class="robot-subsectors" id="robot-subsectors"><p>소섹터 자료를 불러오는 중입니다.</p></main><script type="module" src="robot-subsectors.js"></script></body></html>`);
 await write('market-alerts.html',rename(await readFile(new URL('../public/market-alerts.html',import.meta.url),'utf8')));
 await write('market-alerts.js',rename(await readFile(new URL('../public/market-alerts.js',import.meta.url),'utf8')).replace(directHeat,'loadJson("data/short-heat.json")'));
 for (const [name,title] of [['autonomy','자율주행'],['news','로봇 뉴스'],['events','로봇 주요 이벤트'],['positions','로봇 밸류체인'],['manufacturers','완성로봇사별']]) {
@@ -209,6 +221,7 @@ for (const [name,title] of [['autonomy','자율주행'],['news','로봇 뉴스']
 }
 await write('quantum.html','<!doctype html><html lang="ko"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=autonomy.html"><title>자율주행 | 로봇 모니터</title><a href="autonomy.html">자율주행으로 이동</a></html>');
 for(const file of ['robot-pages.js','robot-pages.css','robot-manufacturers.js','robot-manufacturers.css','robot-supply-map.js','robot-actuator-detail.js','robot-news-page.js','robot-events-page.js','robot-briefing.css','robot-news-alerts.js','robot-news-alerts.css','lib/robot-news.js','lib/robot-news-feed.js','lib/robot-evidence.js','lib/quote-motion.js','robot-quote-motion.css'])await cp(new URL('../public/'+file,import.meta.url),new URL(file,out));
+for(const file of ['robot-subsectors.js','robot-subsectors.css','robot-stock-groups.js','lib/robot-subsector-index.js'])await cp(new URL('../public/'+file,import.meta.url),new URL(file,out));
 let activityLib=await readFile(new URL('lib/market-activity.js',out),'utf8');
 activityLib=activityLib.replace('"1Y": "1년"','"1Y": "1년", "3Y":"3년", "5Y":"5년", "ALL":"전체"').replace('"1Y": 12','"1Y": 12, "3Y":36, "5Y":60, "ALL":1200');
 await write('lib/market-activity.js',activityLib);
@@ -229,8 +242,8 @@ for(const file of [...js,...(await entries(out)).filter(p=>/\.html$/.test(p.path
     const current=file.pathname.split('/').at(-1);
     if(current==='manufacturers.html')text=text.replace('</head>','<link rel="stylesheet" href="robot-manufacturers.css"></head>');
     if(current==='events.html')text=text.replace('</head>','<link rel="stylesheet" href="robot-scores.css"></head>');
-    if(current==='index.html')text=text.replace('</head>','<link rel="stylesheet" href="robot-quote-motion.css"><link rel="stylesheet" href="robot-scores.css"></head>');
-    const navigation=[['index','종목'],['autonomy','자율주행'],['market-alerts','시장경보'],['news','뉴스'],
+    if(current==='index.html')text=text.replace('</head>','<link rel="stylesheet" href="robot-quote-motion.css"><link rel="stylesheet" href="robot-scores.css"><link rel="stylesheet" href="robot-subsectors.css"></head>');
+    const navigation=[['index','종목'],['subsectors','소섹터 지수'],['autonomy','자율주행'],['market-alerts','시장경보'],['news','뉴스'],
       ['market-composition','시총 구성'],['events','주요 이벤트'],['positions','밸류체인'],['manufacturers','완성로봇사별']];
     text=text.replace(/<nav aria-label="페이지">[\s\S]*?<\/nav>/,
       '<nav aria-label="페이지">'+navigation.map(([name,label])=>`<a href="${name}.html"${current===name+'.html'?' aria-current="page"':''}>${label}</a>`).join('')+'</nav>');

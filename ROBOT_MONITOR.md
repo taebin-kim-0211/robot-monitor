@@ -2,6 +2,16 @@
 
 Public path: `https://taebin-kim-0211.github.io/robot-monitor/robot/`
 
+## Subsector classification and indices (2026-12-10)
+
+`data/robot-subsectors.json` is the user-approved primary classification: 8 finished robot manufacturers (including Zeus), 5 logistics/process automation, 6 service/control (including Hyundai AutoEver, Samsung SDS and LG CNS), 9 drive components, 7 sensing/vision (including DKT and BH), and 6 structures/machining/materials. The remaining 13 domestic names retain separate reference/review groups. Every domestic name occurs once; overseas names stay separate. Industry/humanoid value chains remain overlapping secondary research tags.
+
+The stock page supports all-stocks and grouped views, single-subsector filters, group turnover subtotals and links to `subsectors.html`. The subsector page compares all six indices, optional all-54 and KOSPI/KOSDAQ references, date ranges, daily actual turnover and turnover relative to the prior 20 sessions. Data come from the existing adjusted daily prices and Daum actual turnover collector; no price-times-volume estimate is introduced.
+
+Each daily index return is the arithmetic mean of eligible constituent daily returns, chained geometrically (daily equal-weight rebalancing, price return, no dividends or costs). These are retrospective baskets using today's classification, not point-in-time index track records. First observed closes are bases; new members enter return calculations only once a preceding close exists on the common KRX calendar. A missing eligible price makes the day's index return unknown, rather than silently changing the denominator; cumulative comparisons crossing that gap are not reported. Turnover never carries forward and partial sums are labeled; charts and 20-day ratios require full turnover coverage. Only common KOSPI/KOSDAQ completed dates (excluding the current day before 15:40 KST) are included. Current intraday amounts remain available on the stock page.
+
+Source-of-truth classifications should only change following user instructions. Do not infer stages or confirmed customers from index membership. Before publishing, recheck the remote main head to avoid overwriting work from another conversation.
+
 ## Current scope
 
 - `data/robot-members.json` contains only the 54 unique domestic stocks requested on 2026-12-09. The duplicate Hanra Cast entry is stored once. Provider names and IDs are checked before every build.
