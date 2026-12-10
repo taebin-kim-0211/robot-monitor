@@ -1,6 +1,12 @@
 export const ROBOT_ALERT_AGE=45*60000;
 export const ROBOT_NEWS_DAY=86400000;
 export const robotTitleKey=title=>String(title||'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+export function robotArticleKey(link){
+  try{const url=new URL(link);if(!/^https?:$/.test(url.protocol))return '';
+    url.hash='';for(const key of [...url.searchParams.keys()])if(/^(utm_|fbclid$|gclid$)/i.test(key))url.searchParams.delete(key);
+    url.searchParams.sort();return url.hostname.replace(/^www\./,'')+url.pathname+url.search;
+  }catch{return '';}
+}
 export function robotPublishedAt(item){
   return Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(item.date)?item.date+'T00:00:00+09:00':item.date);
 }
@@ -9,10 +15,13 @@ export function robotNewsCategory(title){
 }
 export function isRobotNews(item){return Boolean(item?.title&&/^https?:\/\//i.test(item.url)&&Number.isFinite(robotPublishedAt(item))&&/(로봇|로보틱스|휴머노이드|액추에이터|자율주행|로보택시|robot|humanoid|optimus|physical ai)/i.test(item.title));}
 export function mergeRobotNews(items,now=Date.now()){
-  const seen=new Set();
+  const seen=new Set(),urls=new Set(),ids=new Set();
   return items.filter(item=>{
     if(!isRobotNews(item)||robotPublishedAt(item)>now+60000||robotPublishedAt(item)<now-180*ROBOT_NEWS_DAY)return false;
-    const key=robotTitleKey(item.title);if(seen.has(key))return false;seen.add(key);return true;
+    const keys=[robotTitleKey(item.title),...item.titleKeys||[]],url=robotArticleKey(item.url);
+    const duplicate=keys.some(key=>seen.has(key))||(url&&urls.has(url))||(item.id&&ids.has(item.id));
+    for(const key of keys)seen.add(key);if(url)urls.add(url);if(item.id)ids.add(item.id);
+    return !duplicate;
   }).sort((a,b)=>robotPublishedAt(b)-robotPublishedAt(a)).slice(0,800);
 }
 export function activeRobotNewsAlerts(items,now=Date.now()){

@@ -15,5 +15,5 @@ export async function buildRobotNews(out){
   result.items=mergeRobotNews([...seed,...live?.items||[],...result.items]);
   result.alerts=[];
   await writeFile(new URL('data/robot-news.json',out),JSON.stringify(result));
-  console.log('Robot news: '+result.items.length+' articles, '+result.feeds.filter(r=>r.ok).length+'/3 feeds');
+  console.log('Robot news: '+result.items.length+' articles, '+result.feeds.filter(r=>r.ok).length+'/'+result.feeds.length+' feeds');
 }

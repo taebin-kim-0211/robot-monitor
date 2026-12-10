@@ -20,7 +20,7 @@ export async function readTelegramConfig(path=join(homedir(),'.config/cybersecur
 }
 export function telegramNewsText(alert){
   const time=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(alert.date));
-  return `🤖 로봇 뉴스 | ${alert.region==='KR'?'국내':'해외'} · ${String(alert.category||'로봇').slice(0,40)}\n\n${String(alert.titleKo?koreanNewsHeadline(alert.titleKo):alert.title).slice(0,1400)}\n\n${String(alert.source||'').slice(0,80)} · ${time} KST\n${articleLinkLabel}`.slice(0,4096);
+  return `🤖 로봇 뉴스 | ${alert.region==='KR'?'국내':'해외'} · ${String(alert.category||'로봇').slice(0,40)}\n\n${String(alert.titleKo?koreanNewsHeadline(alert.titleKo):alert.title).slice(0,1400)}\n\n${String(alert.source||'').slice(0,80)} · ${time} KST${alert.dateKind==='naver-provided'?' · 네이버 제공 시각':''}\n${articleLinkLabel}`.slice(0,4096);
 }
 export async function sendTelegramNews(config,alert,{request=fetch}={}){
   if(needsKoreanHeadline(alert.title)&&!validKoreanHeadline(alert.titleKo))return {status:'retry',after:300};
