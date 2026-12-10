@@ -159,6 +159,16 @@
           "label": "한국경제 · 휴머노이드 부품 협력업체",
           "date": "2026-12-08",
           "url": "https://www.hankyung.com/article/2026120874641"
+          },
+          "neootoSamsung20261209": {
+            "label": "삼성증권 · 네오오토: 신규 설비가 들어왔다",
+            "date": "2026-12-09",
+            "url": "https://www.openreport.kr/openReportDisk/research/2026/12/09/7916dd4a5ab79349f943e0d5b6d23e58a468698e.pdf"
+          },
+          "neootoIr": {
+            "label": "네오오토 회사 IR 전화 · 사용자 전달 · 통화일 미기재",
+            "kind": "ir",
+            "date": null
         }
       },
       "supplyGroups": [
@@ -275,9 +285,29 @@
               "sources": [
                 "hankyungDec"
               ]
+              },
+              {
+                "companyId": "neooto",
+                "name": "네오오토",
+                "product": "QDD 유성감속기용 피니언 기어",
+                "status": "BD 적용 논의 추정 · 공급 확정 미확인",
+                "evidence": "outlook",
+                "components": [
+                  "reducer"
+                ],
+                "sources": [
+                  "neootoSamsung20261209",
+                  "neootoIr"
+                ],
+                "irContact": {
+                  "channel": "회사 IR · 전화",
+                  "reportedBy": "사용자 전달",
+                  "date": null
+                },
+                "relationship": "IR 소통: 2027년 로봇 매출 발생 예상(사용자 전달). BD 고객사 확인과는 구분합니다."
             }
           ],
-          "note": "12/08 현대차그룹 휴머노이드 부품 협력업체 도표 기준입니다. 아틀라스에 적용되는 세부 모델·관절·납품 단계는 공개되지 않았습니다. 표시점은 감속기의 기능을 설명하는 개념 위치입니다."
+            "note": "에스비비테크·우림피티에스는 12/08 현대차그룹 협력업체 도표 기준입니다. 네오오토는 12/09 삼성증권 보고서의 피니언 기어 사업과 BD의 QDD 구동 채택을 근거로 사용자가 제시한 공급 참여 전망입니다. 보고서가 BD 납품 계약을 확정한 것은 아닙니다. 2027년 로봇 매출 발생 예상은 사용자가 전달한 회사 IR 통화 내용이며 고객사 확인과 구분합니다. 네오오토는 액추에이터 완제품이 아닌 감속기 내부 기어 부품에 표시합니다. 세부 관절·물량은 미확인입니다."
         },
         {
           "id": "hands",

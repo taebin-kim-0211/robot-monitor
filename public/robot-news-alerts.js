@@ -38,6 +38,7 @@ function createWidget() {
         <div class="robot-news-alert-actions">
           <a class="robot-news-alert-link" target="_blank" rel="noopener noreferrer">기사 보기 <span aria-hidden="true">↗</span></a>
           <button type="button" class="robot-news-alert-history-button">최근 알림</button>
+          <button type="button" class="robot-news-alert-dismiss-all" title="현재 알림과 대기 중인 알림 모두 닫기">모두 닫기</button>
         </div>
       </div>
     </section>
@@ -132,8 +133,18 @@ function createWidget() {
     else if (!launcher.hidden) launcher.focus();
   }
 
+  function dismissAll() {
+    remember(recent);
+    active = null;
+    notice.hidden = true;
+    history.hidden = true;
+    showLauncher();
+    if (!launcher.hidden) launcher.focus();
+  }
+
   launcher.addEventListener("click", openHistory);
   notice.querySelector(".robot-news-alert-history-button").addEventListener("click", openHistory);
+  notice.querySelector(".robot-news-alert-dismiss-all").addEventListener("click", dismissAll);
   closeNotice.addEventListener("click", dismiss);
   closeHistory.addEventListener("click", dismiss);
   widget.addEventListener("keydown", event => {
