@@ -33,7 +33,7 @@ export class RobotScoreAuth {
   async verify(body) {
     this.prune(); const now = this.clock();
     if (this.busy || now < this.rate.next) throw new ScoreError(429, 'login_rate_limit');
-    if (!body || typeof body.password !== 'string' || body.password.length < 12 || Buffer.byteLength(body.password) > 256) throw new ScoreError(401, 'invalid_password');
+    if (!body || typeof body.password !== 'string' || body.password.length < 4 || Buffer.byteLength(body.password) > 256) throw new ScoreError(401, 'invalid_password');
     this.busy = true;
     try {
       let config;

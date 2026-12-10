@@ -7,7 +7,7 @@ const errors = {
 export function ownerLogin(client) {
   return new Promise(resolve => {
     const dialog = document.createElement('dialog'); dialog.id = 'score-owner-dialog';
-    dialog.innerHTML = '<form><h2>관리자 로그인</h2><p>점수는 공개되며, 수정은 관리자만 가능합니다.</p><label for="score-owner-password">관리자 비밀번호</label><input id="score-owner-password" name="password" type="password" autocomplete="current-password" required minlength="12" maxlength="256"><p role="alert"></p><p>이 탭에서 최대 12시간 동안 수정할 수 있습니다. 비밀번호는 브라우저 저장소에 보관하지 않습니다.</p><div class="score-owner-actions"><button type="button" data-close>닫기</button><button type="submit">로그인</button></div></form>';
+    dialog.innerHTML = '<form><h2>관리자 로그인</h2><p>점수는 공개되며, 수정은 관리자만 가능합니다.</p><label for="score-owner-password">관리자 비밀번호</label><input id="score-owner-password" name="password" type="password" autocomplete="current-password" required minlength="4" maxlength="256"><p role="alert"></p><p>이 탭에서 최대 12시간 동안 수정할 수 있습니다. 비밀번호는 브라우저 저장소에 보관하지 않습니다.</p><div class="score-owner-actions"><button type="button" data-close>닫기</button><button type="submit">로그인</button></div></form>';
     document.body.append(dialog);
     const form = dialog.querySelector('form'), input = form.elements.password, error = dialog.querySelector('[role=alert]');
     const submit = dialog.querySelector('[type=submit]');

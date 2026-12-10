@@ -11,8 +11,8 @@ import warnings
 
 
 def password_record(password):
-    if len(password) < 12 or len(password.encode('utf-8')) > 256:
-        raise ValueError('Use at least 12 characters and at most 256 UTF-8 bytes.')
+    if len(password) < 4 or len(password.encode('utf-8')) > 256:
+        raise ValueError('Use at least 4 characters and at most 256 UTF-8 bytes.')
     salt = secrets.token_bytes(16)
     hashed = hashlib.scrypt(password.encode('utf-8'), salt=salt, n=32768, r=8, p=1,
                             maxmem=64 * 1024 * 1024, dklen=32)
@@ -25,7 +25,7 @@ def main():
         raise RuntimeError('Run this command in an interactive terminal.')
     warnings.simplefilter('error', getpass.GetPassWarning)
     print('Robot Monitor - owner password setup')
-    print('Use at least 12 characters. Typing is hidden; press Enter after each entry.')
+    print('Use at least 4 characters. Typing is hidden; press Enter after each entry.')
     first = getpass.getpass('New admin password: ')
     second = getpass.getpass('Repeat admin password: ')
     if first != second:

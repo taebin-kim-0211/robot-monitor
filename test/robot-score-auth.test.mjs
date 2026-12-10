@@ -59,3 +59,14 @@ test('Python secure setup hashes are accepted by the Node verifier', async t => 
   auth.loadPassword = async () => record;
   assert.equal(await auth.authorized((await auth.verify({password})).token), true);
 });
+test('four-character passwords work in setup and login; shorter values are rejected', async t => {
+  const {auth} = await fixture(t);
+  const script = "import runpy,json; m=runpy.run_path('scripts/setup-score-password.py'); print(json.dumps(m['password_record']('7492')))";
+  const result = spawnSync(process.platform === 'win32' ? 'python' : 'python3', ['-c', script], {encoding: 'utf8'});
+  assert.equal(result.status, 0, result.stderr);
+  auth.loadPassword = async () => JSON.parse(result.stdout);
+  assert.equal(await auth.authorized((await auth.verify({password: '7492'})).token), true);
+  await assert.rejects(auth.verify({password: '749'}), e => e.code === 'invalid_password');
+  const short = spawnSync(process.platform === 'win32' ? 'python' : 'python3', ['-c', "import runpy; runpy.run_path('scripts/setup-score-password.py')['password_record']('749')"], {encoding: 'utf8'});
+  assert.notEqual(short.status, 0);
+});

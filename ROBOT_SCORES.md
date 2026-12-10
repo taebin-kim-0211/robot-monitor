@@ -11,7 +11,7 @@ cd /home/ubuntu/cybersecurity-monitor
 python3 scripts/setup-score-password.py
 ```
 
-Enter the same password twice (at least 12 characters). Input is hidden. The script stores a salted scrypt hash in `~/.config/cybersecurity-monitor/credentials/score-owner.json` with mode 0600. No password goes into the repository, source code, URL, logs or browser storage. The password is sent only to the HTTPS score endpoint during login. No Telegram messages are used for score authentication.
+Enter the same password twice (at least 4 characters, per the owner's preference). Longer passwords remain supported. Input is hidden. The script stores a salted scrypt hash in `~/.config/cybersecurity-monitor/credentials/score-owner.json` with mode 0600. No password goes into the repository, source code, URL, logs or browser storage. The password is sent only to the HTTPS score endpoint during login. No Telegram messages are used for score authentication.
 
 On the dashboard, choose **관리자 로그인**, enter the password, then click a stock score and save it. The temporary bearer session lasts up to 12 hours and is stored only in this tab's sessionStorage. Logout, password rotation and server restart invalidate sessions. Changing the password uses the same terminal command. Owner setup has no public web endpoint.
 
