@@ -17,7 +17,9 @@ export function robotGroupHeading(stock,previous,rows,snapshot,state,colspan){
   const date=dates.sort().at(-1);
   const amounts=group.filter(r=>r.stock.q?.at?.slice(0,10)===date&&Number.isFinite(r.stock.q?.tv)).map(r=>r.stock.q.tv);
   const amount=amounts.length?fmtEok(amounts.reduce((a,b)=>a+b,0))+'원':'—';
-  return `<tr class="robot-group-row"><th colspan="${colspan}" scope="rowgroup"><span>${esc(segment?.label||'해외 로봇주')}</span><small>${group.length}종목 · 거래대금 ${amount} · ${amounts.length}/${group.length}집계</small>${segment?.indexed?`<a href="subsectors.html?focus=${encodeURIComponent(segment.id)}">지수·거래대금 ↗</a>`:''}</th></tr>`;
+  const caps=group.map(r=>r.stock.q?.capKrw).filter(Number.isFinite);
+  const cap=caps.length===group.length?fmtEok(caps.reduce((a,b)=>a+b,0))+'원':'—';
+  return `<tr class="robot-group-row" style="--sector-color:${esc(segment?.color||'#a3acba')}"><th colspan="${colspan}" scope="rowgroup"><div class="robot-group-band"><span class="robot-group-title"><i></i>${esc(segment?.label||'해외 로봇주')}<b>${group.length}종목</b></span><span class="robot-group-rule" aria-hidden="true"></span><small>시총 ${cap}<span>거래대금 ${amount} · ${amounts.length}/${group.length}집계</span></small>${segment?.indexed?`<a href="subsectors.html?focus=${encodeURIComponent(segment.id)}">지수·거래대금 ↗</a>`:''}</div></th></tr>`;
 }
 
 export function bindRobotSubsectorControls(snapshot,state,{render,selectView}){

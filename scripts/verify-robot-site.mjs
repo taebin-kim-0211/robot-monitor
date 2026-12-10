@@ -14,6 +14,10 @@ assert.ok(subsectors.dates.length>700);
 assert.equal(subsectors.groups.at(-1).ids.length,54);
 for(const g of subsectors.groups){
  assert.equal(g.bars.length,subsectors.dates.length);
+ assert.equal(g.caps.length,subsectors.dates.length);
+ assert.equal(g.capCounts.length,subsectors.dates.length);
+ assert.ok(g.caps.at(-1)>0&&g.capCounts.at(-1)===g.ids.length,g.id+' needs complete recent cap coverage');
+ for(let i=0;i<g.caps.length;i++)if(g.caps[i]!=null)assert.ok(g.caps[i]>0&&g.capCounts[i]===g.bars[i][5]);
  for(const row of g.bars){
   assert.ok(row[2]<=row[1]&&row[4]<=row[5]);
   if(row[0]!=null)assert.ok(row[1]>0&&row[1]===row[2]&&Number.isFinite(row[0]));

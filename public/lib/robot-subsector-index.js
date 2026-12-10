@@ -57,12 +57,36 @@ export function createSubsectorData(config, stocks, histories, benchmarks, now) 
   if(dates.length<2)throw Error('Not enough completed trading days');
   const byId=new Map(domestic.map(s=>[s.id,s]));
   const groups=[...config.groups,{id:'all',label:'전체 국내 54종목',color:'#a3acba',reference:true,ids:domestic.map(s=>s.id)}]
-    .map(g=>({...g,stocks:g.ids.map(id=>({id,name:byId.get(id).name})),bars:aggregateDaily(g.ids,histories,dates)}));
+    .map(g=>({...g,stocks:g.ids.map(id=>({id,name:byId.get(id).name})),bars:aggregateDaily(g.ids,histories,dates),...capitalizationSeries(g.ids,histories,dates)}));
   return {version:1,generatedAt:new Date(now).toISOString(),membershipAsOf:config.asOf,dates,groups,
+    capitalizationMethod:'현재 시총 × 과거 수정종가 ÷ 현재가 추정. 당시 주식수 변동 미반영. 상장 전 및 가격 누락 제외.',
     method:'daily-equal-chain-price',benchmarks:benchmarks.filter(b=>['KOSPI','KOSDAQ'].includes(b.id)).map(b=>{
       const map=new Map(b.history.map(p=>[p.date,p.close]));
       return {id:b.id,label:b.name,closes:dates.map(d=>map.get(d))};
     })};
+}
+
+// Historical cap follows the existing monitor's basis; missing trading-day
+// prices and incomplete member coverage are never silently forward-filled.
+export function capitalizationSeries(ids, histories, dates) {
+  const members=ids.map(id=>{
+    const h=histories[id]||{};
+    const rows=(h.history||[]).filter(p=>valid(p.close)&&(!h.historyFrom||p.date>=h.historyFrom));
+    return {first:rows.map(p=>p.date).sort()[0],prices:new Map(rows.map(p=>[p.date,p.close])),scale:valid(h.cap)&&valid(h.p)?h.cap/h.p:null};
+  });
+  const capCounts=[],caps=dates.map(date=>{
+    let listed=0,count=0,total=0;
+    for(const m of members){
+      if(!m.first||m.first>date)continue;
+      listed++;
+      const close=m.prices.get(date);
+      if(m.scale==null||!valid(close))continue;
+      total+=m.scale*close;count++;
+    }
+    capCounts.push(count);
+    return listed>0&&count===listed?total:null;
+  });
+  return {caps,capCounts};
 }
 
 export function periodStart(dates, endIndex, period) {

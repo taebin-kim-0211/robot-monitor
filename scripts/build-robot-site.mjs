@@ -88,7 +88,7 @@ indexQuotes.IXIC=(await fetchIndexRealtime('GL',['.IXIC']))['.IXIC'];
 const benchmarks=await Promise.all([['KOSPI','코스피','KR'],['KOSDAQ','코스닥','KR'],['IXIC','나스닥','GL']].map(async([id,name,kind])=>({id,name,kind,history:await fetchDaily(kind,id==='IXIC'?'.IXIC':id,{...range,type:'index'})})));
 const indices=Object.fromEntries(benchmarks.map(b=>[b.id,{name:b.name,kind:b.kind,q:indexQuotes[b.id],b:returnBases(b.history,b.kind==='GL'?indexQuotes[b.id].at.slice(0,10):date)}]));
 for(const stock of stocks)stock.seg=stock.kind==='KR'?classified[stock.id].id:'overseas';
-const segments=[...classification.groups.map(g=>({id:g.id,label:g.label,indexed:true})),...classification.referenceGroups.map(g=>({id:g.id,label:g.label,indexed:false})),{id:'overseas',label:'해외 로봇주',indexed:false}];
+const segments=[...classification.groups.map(g=>({id:g.id,label:g.label,color:g.color,indexed:true})),...classification.referenceGroups.map(g=>({id:g.id,label:g.label,color:'#a3acba',indexed:false})),{id:'overseas',label:'해외 로봇주',color:'#a3acba',indexed:false}];
 const snapshot={generatedAt:now.toISOString(),source:'네이버 금융 · Eastmoney · Yahoo Finance',universeAsOf:members.asOf,segments,countries:{KR:'한국',US:'미국',JP:'일본',CN:'중국'},fx,indices,stocks,
   coverage:{total:stocks.length,quote:stocks.filter(s=>s.q?.p>0).length,history:stocks.filter(s=>s.b).length},warnings:[]};
 await write('data/snapshot.json',snapshot);

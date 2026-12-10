@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {R,ELIGIBLE,PRICED,TURNOVER,TV_COUNT,LISTED,aggregateDaily,chainedSeries,turnoverValue,turnoverRelative,periodStart,completedDates,validateClassification,createSubsectorData} from '../public/lib/robot-subsector-index.js';
+import {R,ELIGIBLE,PRICED,TURNOVER,TV_COUNT,LISTED,aggregateDaily,chainedSeries,turnoverValue,turnoverRelative,periodStart,completedDates,validateClassification,createSubsectorData,capitalizationSeries} from '../public/lib/robot-subsector-index.js';
 import {adaptRobotSubsectorTable} from '../scripts/lib/robot-subsector-ui.mjs';
 import {compareRobotRows,robotGroupHeading} from '../public/robot-stock-groups.js';
 const read=file=>readFileSync(new URL('../'+file,import.meta.url),'utf8');
@@ -64,6 +64,26 @@ test('20-day turnover ratio excludes today and fails closed on partial prior cov
   assert.equal(turnoverRelative(bars,20),4);
   assert.equal(turnoverRelative(bars,19),null);
   bars[5][TV_COUNT]=1;assert.equal(turnoverRelative(bars,20),null);
+});
+
+test('subsector capital sums current-cap adjusted-price estimates without pre-listing values or stale price fills',()=>{
+  const a={cap:1000,p:100,history:hist([100,110,null,120])};
+  const b={cap:200,p:50,history:hist([null,50,60,70])};
+  const result=capitalizationSeries(['A','B'],{A:a,B:b},dates);
+  assert.deepEqual(result.caps,[1000,1300,null,1480]);
+  assert.deepEqual(result.capCounts,[1,2,1,2]);
+  b.cap=null;
+  assert.deepEqual(capitalizationSeries(['A','B'],{A:a,B:b},dates).caps,[1000,null,null,null]);
+});
+
+test('capital history excludes pre-boundary prices and does not change equal-weight index returns',()=>{
+  const h={A:{cap:1000,p:100,history:hist([100,110,121,133.1]),historyFrom:dates[1]}};
+  const cap=capitalizationSeries(['A'],h,dates);
+  assert.deepEqual(cap.caps.slice(0,2),[null,1100]);
+  const before=aggregateDaily(['A'],h,dates);
+  h.A.cap=9000;
+  assert.deepEqual(aggregateDaily(['A'],h,dates),before);
+  approx(capitalizationSeries(['A'],h,dates).caps.at(-1),11979);
 });
 
 test('calendar uses common completed KRX days and excludes intraday data',()=>{
