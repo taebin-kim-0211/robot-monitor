@@ -66,14 +66,23 @@ const evidenceJs=readFileSync(new URL('../dist/robot/lib/robot-evidence.js',impo
 assert.ok(evidenceJs.includes('IR 소통')&&evidenceJs.includes('renderEvidenceLegend'));
 const atlas=makers.find(m=>m.id==='boston-dynamics');
 assert.equal(atlas.supplyGroups.length,8);
-assert.equal(new Set(atlas.supplyGroups.flatMap(g=>g.suppliers.map(s=>s.companyId))).size,13);
+assert.equal(new Set(atlas.supplyGroups.flatMap(g=>g.suppliers.map(s=>s.companyId))).size,14);
+const neooto=atlas.supplyGroups.find(g=>g.id==='reducers').suppliers.find(s=>s.companyId==='neooto');
+assert.equal(neooto.evidence,'outlook','BD participation must remain an unconfirmed outlook');
+assert.deepEqual(neooto.components,['reducer'],'Gear supply must not imply a complete actuator contract');
 for(const maker of makers)for(const group of maker.supplyGroups||[]){
   assert.ok(group.suppliers.length>0||group.emptyLabel,'An unassigned component must be labeled');
   if(group.anchor)assert.ok(group.anchor.x>=0&&group.anchor.x<=100&&group.anchor.y>=0&&group.anchor.y<=100);
   for(const supplier of group.suppliers){
     assert.ok(['official','reported','ir','outlook'].includes(supplier.evidence));
     assert.ok(supplier.sources.length>0);
-    for(const id of supplier.sources){const source=maker.sources[id];assert.ok(source?.label);assert.ok(/^https:\/\//.test(source.url)||supplier.evidence==='ir'&&source.kind==='ir'&&supplier.irContact?.channel&&supplier.irContact?.reportedBy);assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(source.date));}
+    for(const id of supplier.sources){
+      const source=maker.sources[id];assert.ok(source?.label);
+      const attributedIr=source.kind==='ir'&&supplier.irContact?.channel&&supplier.irContact?.reportedBy;
+      assert.ok(/^https:\/\//.test(source.url)||attributedIr,'A source needs a public URL or an attributed IR contact');
+      assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(source.date)||attributedIr&&source.date===null,'Only explicitly undated IR contacts may omit a date');
+      if(attributedIr)assert.ok(supplier.irContact.date===null||/^\d{4}-\d{2}-\d{2}$/.test(supplier.irContact.date));
+    }
   }
   for(const id of group.sources||[])assert.ok(/^https:\/\//.test(maker.sources[id]?.url));
 }
