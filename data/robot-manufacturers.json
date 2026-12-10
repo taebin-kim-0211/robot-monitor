@@ -82,9 +82,34 @@
           ],
           "detail": "hand",
           "evidence": "reported"
+        },
+        {
+          "id": "structure",
+          "part": "관절·골격",
+          "stockId": "125490",
+          "product": "다이캐스팅 경량 구조부품",
+          "productNote": "관절 하우징·프레임·방열 케이스",
+          "supplyLabel": "공급 현황",
+          "supplyScale": "2026년 3분기 출하 시작",
+          "scaleNote": "글로벌 AI 고객사향 · 알루미늄 중심",
+          "status": "테슬라 추정",
+          "basis": "public-research-customer-inference",
+          "basisLabel": "IBK투자증권 · 11/19",
+          "evidence": "outlook",
+          "evidenceNote": "고객사 실명·옵티머스 적용 부위 미공개",
+          "anchor": {
+            "x": 65.5,
+            "y": 34.5
+          },
+          "sources": [
+            {
+              "label": "양산 출하 · IBK 리서치",
+              "url": "https://m.ibks.com/iko/IKO01/download.do?attatchCd=ATTATCH1&menuCode=IKO010201&seq=12801#page=1"
+            }
+          ]
         }
       ],
-      "note": "액트로의 눈 적용·공급 예정은 사용자가 확인한 회사 IR 소통 내용입니다(소통일 미기재). 디케이티·아이씨에이치는 리서치·보도 자료 기준이며, 손 내부 적용 위치는 설명용 개념도입니다."
+      "note": "액트로의 눈 적용·공급 예정은 사용자가 확인한 회사 IR 소통 내용입니다(소통일 미기재). 디케이티·아이씨에이치는 리서치·보도 자료 기준이며, 손 내부 적용 위치는 설명용 개념도입니다. 한라캐스트는 글로벌 AI 고객사를 테슬라로 추정한 연결이며, 관절 표시는 경량 구조부품의 역할을 설명하기 위한 예시입니다."
     },
     {
       "id": "boston-dynamics",
