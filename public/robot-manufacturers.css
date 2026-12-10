@@ -114,6 +114,11 @@
 .oem-supply-card details>p{font-size:10px;line-height:1.8;color:#9fb7c8;margin:9px 0;word-break:keep-all}.oem-supply-card details nav{display:grid;gap:7px}.oem-supply-card details a{font-size:9px;line-height:1.7;color:#b6d6eb;text-decoration:underline;text-underline-offset:3px}.oem-supply-card details time{color:#829bad}
 .oem-supply-card.is-selected{border-color:var(--oem-accent);box-shadow:0 0 0 1px var(--oem-accent),0 10px 30px #0008}
 .oem-supply-figure{min-width:0;position:sticky;top:70px;text-align:center}
+.oem-supply-context{margin:0;padding:11px 24px;background:#111d29;border-bottom:1px solid #263c4c;color:#b3cce0;font-size:11px;line-height:1.7}
+.oem-supply-summary{padding:14px 24px;background:#0b1721;border-bottom:1px solid #263c4c;color:#9fb7c8;font-size:11px;line-height:1.8}
+.oem-supply-summary p{margin:0 0 8px}.oem-supply-summary>div{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}.oem-supply-summary a{color:#b6d6eb;text-decoration:underline;text-underline-offset:3px}
+.oem-supply-unconfirmed{margin:0;padding:15px 13px;font-size:12px;color:#91a8ba}
+.oem-supply-model-label.oem-concept-label{letter-spacing:.04em;color:#b3cce0;font-size:11px}
 .oem-supply-art{position:relative;aspect-ratio:2/3;background:#000}.oem-supply-art>img{display:block;width:100%;height:auto}
 .oem-supply-pin{--oem-accent:#6ad6ff}.oem-supply-pin span{width:23px;height:23px;font-size:9px}
 .oem-supply-model-label{font-size:10px;letter-spacing:.5em;color:#7095ae;margin:12px 0}

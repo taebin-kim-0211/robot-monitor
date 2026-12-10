@@ -97,7 +97,7 @@
       "summary": "산업 현장의 작업을 수행하는 전동식 휴머노이드",
       "status": "산업용 휴머노이드",
       "suppliers": [],
-      "note": "공식 발표와 언론 보도를 구분했습니다. 부위 표시는 기능을 설명하기 위한 위치이며, 배터리·연산 장치·관절 구조물의 정확한 내부 배치도는 아닙니다. 기업별 확정 계약금액·납품 수량은 공개 자료에서 확인되지 않았습니다.",
+      "note": "아틀라스 공급 보도와 현대차그룹의 휴머노이드 협력업체를 함께 표시합니다. 그룹 차원의 협력이 아틀라스 직접 납품 확정을 뜻하지는 않습니다. 부위 표시는 기능 위치이며 정확한 내부 배치도가 아닙니다. 계약금액·납품 수량은 미공개입니다.",
       "reviewedAt": "2026-12-10",
       "sources": {
         "mobis": {
@@ -129,6 +129,11 @@
           "label": "Boston Dynamics 공식 발표",
           "date": "2025-03-18",
           "url": "https://bostondynamics.com/news/boston-dynamics-expands-collaboration-with-nvidia/"
+        },
+        "hankyungDec": {
+          "label": "한국경제 · 휴머노이드 부품 협력업체",
+          "date": "2026-12-08",
+          "url": "https://www.hankyung.com/article/2026120874641"
         }
       },
       "supplyGroups": [
@@ -161,26 +166,28 @@
               "evidence": "reported",
               "sources": [
                 "etnews",
-                "namuga"
+                "namuga",
+                "hankyungDec"
               ]
             },
             {
               "companyId": "il",
               "name": "아이엘",
-              "product": "헤드램프 · 광학 관련 부품",
-              "status": "참여 전망",
-              "evidence": "outlook",
+              "product": "카메라·비전 관련 부품",
+              "status": "협력업체 보도",
+              "evidence": "reported",
               "sources": [
-                "hankyung",
+                "hankyungDec",
                 "il"
-              ]
+              ],
+              "relationship": "현대차그룹 협력 · 세부 공급 범위 미공개"
             }
           ],
-          "note": "나무가는 휴머노이드 카메라 공급 확정을 밝혔지만 고객명을 공개하지 않았습니다. 아틀라스와 현대모비스 연결은 전자신문 보도 기준입니다. 아이엘은 11/27 리서치 인용 기사에서도 참여 전망으로 표현돼 확정과 구분했습니다."
+          "note": "나무가의 아틀라스·현대모비스 연결은 기존 전자신문 보도 기준입니다. 12/08 도표는 나무가·아이엘을 현대차그룹 카메라·비전 협력업체로 분류했습니다. 아이엘의 11/27 참여 전망과 구분하며, 아틀라스 직접 납품 확정이나 세부 제품 규격을 뜻하지 않습니다."
         },
         {
           "id": "actuation",
-          "part": "전신 관절",
+          "part": "전신 관절 · 액추에이터",
           "side": "right",
           "color": "#c5adff",
           "anchor": {
@@ -196,11 +203,56 @@
               "evidence": "official",
               "sources": [
                 "mobis",
-                "etnews"
+                "etnews",
+                "hankyungDec"
+              ]
+            },
+            {
+              "companyId": "hl-mando",
+              "name": "HL만도",
+              "product": "액추에이터",
+              "status": "협력업체 보도",
+              "evidence": "reported",
+              "sources": [
+                "hankyungDec"
+              ],
+              "relationship": "현대차그룹 협력 · 아틀라스 직접 공급 범위 미공개"
+            }
+          ],
+          "note": "현대모비스는 아틀라스 액추에이터 협력을 공식 발표했습니다. HL만도는 12/08 현대차그룹 협력업체 도표에 추가로 명시됐습니다. HL만도의 아틀라스 직접 공급 계약·적용 관절·물량은 별도 확인 전입니다."
+        },
+        {
+          "id": "reducers",
+          "part": "관절 구동 · 감속기",
+          "side": "left",
+          "color": "#b5b4f6",
+          "anchor": {
+            "x": 32,
+            "y": 44
+          },
+          "suppliers": [
+            {
+              "companyId": "sbb-tech",
+              "name": "에스비비테크",
+              "product": "감속기",
+              "status": "협력업체 보도",
+              "evidence": "reported",
+              "sources": [
+                "hankyungDec"
+              ]
+            },
+            {
+              "companyId": "woorim-pts",
+              "name": "우림피티에스",
+              "product": "감속기",
+              "status": "협력업체 보도",
+              "evidence": "reported",
+              "sources": [
+                "hankyungDec"
               ]
             }
           ],
-          "note": "보스턴다이내믹스가 아틀라스 액추에이터 공급 협력을 공식 발표했습니다. 전량 공급은 10/26 전자신문 보도 기준이며, 표시점은 어깨를 예로 든 전신 관절의 기능 위치입니다."
+          "note": "12/08 현대차그룹 휴머노이드 부품 협력업체 도표 기준입니다. 아틀라스에 적용되는 세부 모델·관절·납품 단계는 공개되지 않았습니다. 표시점은 감속기의 기능을 설명하는 개념 위치입니다."
         },
         {
           "id": "hands",
@@ -219,7 +271,8 @@
               "status": "공급 보도",
               "evidence": "reported",
               "sources": [
-                "hankyung"
+                "hankyung",
+                "hankyungDec"
               ]
             },
             {
@@ -243,7 +296,7 @@
               ]
             }
           ],
-          "note": "손 카메라는 작업 대상을 인식하는 용도로 보도됐습니다. 손가락·손바닥 안의 정확한 장착 위치와 업체별 배분은 공개되지 않았습니다. 현대모비스 그리퍼는 액추에이터 공식 협약과 별도의 보도 근거입니다."
+          "note": "손 카메라는 작업 대상을 인식하는 용도로 보도됐습니다. 손가락·손바닥 안의 정확한 장착 위치와 업체별 배분은 공개되지 않았습니다. 현대모비스 그리퍼는 액추에이터 공식 협약과 별도의 보도 근거입니다. 12/08 도표에도 현대모비스가 로봇 손 모듈 협력업체로 명시됐습니다."
         },
         {
           "id": "power",
@@ -256,17 +309,6 @@
           },
           "suppliers": [
             {
-              "companyId": "samsung-sdi",
-              "name": "삼성SDI",
-              "product": "원통형 배터리",
-              "status": "공급 선정 보도",
-              "evidence": "reported",
-              "sources": [
-                "etnews",
-                "hankyung"
-              ]
-            },
-            {
               "companyId": "lges",
               "name": "LG에너지솔루션",
               "product": "원통형 배터리",
@@ -274,11 +316,25 @@
               "evidence": "reported",
               "sources": [
                 "etnews",
+                "hankyung",
+                "hankyungDec"
+              ],
+              "relationship": "12/08 현대차그룹 협력업체 도표에도 포함"
+            },
+            {
+              "companyId": "samsung-sdi",
+              "name": "삼성SDI",
+              "product": "원통형 배터리",
+              "status": "기존 공급 선정 보도",
+              "evidence": "reported",
+              "sources": [
+                "etnews",
                 "hankyung"
-              ]
+              ],
+              "relationship": "10월 보도 유지 · 12/08 현대차그룹 도표에는 미표기"
             }
           ],
-          "note": "두 회사가 배터리 공급망에 참여한다고 보도됐습니다. 몸통 표시는 전원계의 개념 위치이며, 실제 팩 배치와 회사별 셀 수·물량은 확정 수치로 표시하지 않았습니다."
+          "note": "12/08 도표는 현대차그룹 배터리 협력업체로 LG에너지솔루션을 제시합니다. 삼성SDI는 기존 10월 아틀라스 공급 보도 근거로 남겨두었습니다. 최신 도표에 없다는 사실만으로 기존 관계의 종료를 판단하지 않습니다. 업체별 물량은 미공개입니다."
         },
         {
           "id": "structure",
@@ -348,7 +404,8 @@
           ],
           "note": "직접 공급 주체는 비에이치 EVS로 보도됐습니다. 관련 상장사는 모회사 비에이치이며, 충전 솔루션은 로봇 몸속 부품처럼 표시하지 않았습니다."
         }
-      ]
+      ],
+      "supplyContext": "현대차그룹 협력업체 포함 · 협의 과정에서 변경 가능"
     },
     {
       "id": "figure-ai",
@@ -420,7 +477,167 @@
         },
         "note": "CES 공개 일정은 언론 보도 기준으로 분류했습니다. 임시 콘셉트는 삼성전자 로봇의 실제 외형을 뜻하지 않습니다."
       },
-      "note": "여러 휴머노이드의 디자인 요소를 조합한 임시 콘셉트입니다. 실제 제품 외형과 다르며 공급 관계는 근거 확인 후 추가합니다."
+      "note": "12/08 한국경제의 휴머노이드 부품 협력업체 도표 기준입니다. 공급 확정·양산 계약과 구분하며, 납품 금액·수량·세부 제품명은 미공개입니다. 로봇 그림은 임시 콘셉트이고 부위 연결은 기능 설명용입니다.",
+      "sources": {
+        "hankyungDec": {
+          "label": "한국경제 · 휴머노이드 부품 협력업체",
+          "date": "2026-12-08",
+          "url": "https://www.hankyung.com/article/2026120874641"
+        }
+      },
+      "reviewedAt": "2026-12-10",
+      "supplyContext": "협력업체 보도 · 협의 과정에서 변경 가능",
+      "supplyGroups": [
+        {
+          "id": "actuation",
+          "part": "전신 관절 · 액추에이터",
+          "side": "right",
+          "color": "#c5adff",
+          "anchor": {
+            "x": 65,
+            "y": 23
+          },
+          "suppliers": [
+            {
+              "companyId": "rainbow-robotics",
+              "name": "레인보우로보틱스",
+              "product": "액추에이터",
+              "status": "협력업체 보도",
+              "evidence": "reported",
+              "sources": [
+                "hankyungDec"
+              ]
+            },
+            {
+              "companyId": "samhyun",
+              "name": "삼현",
+              "product": "액추에이터",
+              "status": "협력업체 보도",
+              "evidence": "reported",
+              "sources": [
+                "hankyungDec"
+              ]
+            }
+          ],
+          "note": "도표에서 레인보우로보틱스·삼현을 액추에이터 협력업체로 제시했습니다. 적용 관절·양산 공급 단계·물량은 미공개입니다."
+        },
+        {
+          "id": "reducers",
+          "part": "관절 구동 · 감속기",
+          "side": "left",
+          "color": "#b5b4f6",
+          "anchor": {
+            "x": 36,
+            "y": 66
+          },
+          "suppliers": [
+            {
+              "companyId": "spg",
+              "name": "에스피지",
+              "product": "감속기",
+              "status": "협력업체 보도",
+              "evidence": "reported",
+              "sources": [
+                "hankyungDec"
+              ]
+            },
+            {
+              "companyId": "elensys",
+              "name": "이랜시스",
+              "product": "감속기",
+              "status": "협력업체 보도",
+              "evidence": "reported",
+              "sources": [
+                "hankyungDec"
+              ]
+            },
+            {
+              "companyId": "samhyun",
+              "name": "삼현",
+              "product": "감속기",
+              "status": "협력업체 보도",
+              "evidence": "reported",
+              "sources": [
+                "hankyungDec"
+              ]
+            }
+          ],
+          "note": "도표에 에스피지·이랜시스·삼현이 기재됐습니다. 삼현의 액추에이터·감속기 관계는 각각 표시하되 연결 기업 수에서는 한 번만 집계합니다. 세부 형식·감속비는 미공개입니다."
+        },
+        {
+          "id": "hands",
+          "part": "손 · 로봇 손 모듈",
+          "side": "right",
+          "color": "#efb866",
+          "anchor": {
+            "x": 68,
+            "y": 52
+          },
+          "suppliers": [
+            {
+              "companyId": "wonik-holdings",
+              "name": "원익홀딩스",
+              "product": "로봇 손 모듈",
+              "status": "협력업체 보도",
+              "evidence": "reported",
+              "sources": [
+                "hankyungDec"
+              ],
+              "relationship": "도표 표기 법인 · 실제 공급 주체 별도 확인"
+            },
+            {
+              "companyId": "robotis",
+              "name": "로보티즈",
+              "product": "로봇 손 모듈",
+              "status": "협력업체 보도",
+              "evidence": "reported",
+              "sources": [
+                "hankyungDec"
+              ]
+            }
+          ],
+          "note": "도표의 원익홀딩스·로보티즈 표기를 반영했습니다. 원익홀딩스와 자회사 사이의 실제 공급 법인, 구체적인 손 모델·내부 부품·물량은 확인 전입니다."
+        },
+        {
+          "id": "vision",
+          "part": "눈 · 카메라·비전",
+          "side": "left",
+          "color": "#6ad6ff",
+          "anchor": {
+            "x": 50,
+            "y": 10
+          },
+          "suppliers": [],
+          "emptyLabel": "협력업체 미정",
+          "sources": [
+            "hankyungDec"
+          ],
+          "note": "도표에서 카메라·비전 협력업체는 미정으로 표시됐습니다. 공급사를 추정해 연결하지 않았습니다."
+        },
+        {
+          "id": "power",
+          "part": "몸통 · 배터리",
+          "side": "right",
+          "color": "#76d5b4",
+          "anchor": {
+            "x": 51,
+            "y": 33
+          },
+          "suppliers": [
+            {
+              "companyId": "samsung-sdi",
+              "name": "삼성SDI",
+              "product": "배터리",
+              "status": "협력업체 보도",
+              "evidence": "reported",
+              "sources": [
+                "hankyungDec"
+              ]
+            }
+          ],
+          "note": "도표에 삼성SDI가 배터리 협력업체로 명시됐습니다. 셀 형태·화학계·용량·팩 구성·납품 일정은 이 자료만으로 특정하지 않습니다."
+        }
+      ]
     }
   ]
 }

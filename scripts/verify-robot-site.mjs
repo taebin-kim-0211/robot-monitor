@@ -62,17 +62,23 @@ assert.ok(readFileSync(new URL('../dist/robot/robot-quote-motion.css',import.met
 const evidenceJs=readFileSync(new URL('../dist/robot/lib/robot-evidence.js',import.meta.url),'utf8');
 assert.ok(evidenceJs.includes('IR 소통')&&evidenceJs.includes('renderEvidenceLegend'));
 const atlas=makers.find(m=>m.id==='boston-dynamics');
-assert.equal(atlas.supplyGroups.length,7);
-assert.equal(new Set(atlas.supplyGroups.flatMap(g=>g.suppliers.map(s=>s.companyId))).size,10);
-for(const group of atlas.supplyGroups){
-  assert.ok(group.suppliers.length>0);
+assert.equal(atlas.supplyGroups.length,8);
+assert.equal(new Set(atlas.supplyGroups.flatMap(g=>g.suppliers.map(s=>s.companyId))).size,13);
+for(const maker of makers)for(const group of maker.supplyGroups||[]){
+  assert.ok(group.suppliers.length>0||group.emptyLabel,'An unassigned component must be labeled');
   if(group.anchor)assert.ok(group.anchor.x>=0&&group.anchor.x<=100&&group.anchor.y>=0&&group.anchor.y<=100);
   for(const supplier of group.suppliers){
     assert.ok(['official','reported','ir','outlook'].includes(supplier.evidence));
     assert.ok(supplier.sources.length>0);
-    for(const id of supplier.sources){assert.ok(/^https:\/\//.test(atlas.sources[id]?.url));assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(atlas.sources[id]?.date));}
+    for(const id of supplier.sources){assert.ok(/^https:\/\//.test(maker.sources[id]?.url));assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(maker.sources[id]?.date));}
   }
+  for(const id of group.sources||[])assert.ok(/^https:\/\//.test(maker.sources[id]?.url));
 }
+const samsung=makers.find(m=>m.id==='samsung-electronics');
+assert.equal(samsung.supplyGroups.length,5);
+assert.equal(new Set(samsung.supplyGroups.flatMap(g=>g.suppliers.map(s=>s.companyId))).size,7);
+assert.deepEqual(samsung.supplyGroups.find(g=>g.id==='vision').suppliers,[]);
+assert.equal(samsung.supplyGroups.find(g=>g.id==='vision').emptyLabel,'협력업체 미정');
 assert.equal(atlas.supplyGroups.find(g=>g.id==='charging').anchor,null,'Charging must not be drawn as a body component');
 assert.ok(readFileSync(new URL('../dist/robot/robot-supply-map.js',import.meta.url),'utf8').includes('renderSupplyMap'));
 assert.deepEqual(read('stock-scores.json'),{});
