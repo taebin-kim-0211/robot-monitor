@@ -70,7 +70,7 @@ for(const maker of makers)for(const group of maker.supplyGroups||[]){
   for(const supplier of group.suppliers){
     assert.ok(['official','reported','ir','outlook'].includes(supplier.evidence));
     assert.ok(supplier.sources.length>0);
-    for(const id of supplier.sources){assert.ok(/^https:\/\//.test(maker.sources[id]?.url));assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(maker.sources[id]?.date));}
+    for(const id of supplier.sources){const source=maker.sources[id];assert.ok(source?.label);assert.ok(/^https:\/\//.test(source.url)||supplier.evidence==='ir'&&source.kind==='ir'&&supplier.irContact?.channel&&supplier.irContact?.reportedBy);assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(source.date));}
   }
   for(const id of group.sources||[])assert.ok(/^https:\/\//.test(maker.sources[id]?.url));
 }

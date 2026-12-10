@@ -1,10 +1,13 @@
 import {esc} from './common.js';
+import {actuatorGroups,renderActuatorDetail,selectActuatorPart} from './robot-actuator-detail.js';
 
 import {renderEvidenceBadge,renderEvidenceLegend} from './lib/robot-evidence.js';
 const safeUrl=url=>/^https:\/\//.test(url||'')?esc(url):'#';
 const groupColor=group=>/^#[0-9a-f]{6}$/i.test(group.color)?group.color:'#6ad6ff';
 
 export function renderSupplyMap(root,maker,manufacturers,onMakerSelect,focusSelector=false){
+  const componentGroups=new Map(actuatorGroups(maker).map(g=>[g.id,g]));
+  maker={...maker,supplyGroups:maker.supplyGroups.map(g=>componentGroups.get(g.id)||g)};
   const groups=maker.supplyGroups.map((g,index)=>({...g,number:String(index+1).padStart(2,'0')}));
   const companyCount=new Set(groups.flatMap(g=>g.suppliers.map(s=>s.companyId))).size;
   const card=group=>{
@@ -12,7 +15,8 @@ export function renderSupplyMap(root,maker,manufacturers,onMakerSelect,focusSele
     return `<article class="oem-supply-card" id="oem-supply-${esc(group.id)}" data-supply-card="${esc(group.id)}" style="--oem-accent:${groupColor(group)}">
       <h3><button type="button" data-supply-select="${esc(group.id)}" aria-pressed="false"><span>${group.number}</span>${esc(group.part)}<small>↗</small></button></h3>
       ${group.suppliers.length?`<ul>${group.suppliers.map(s=>`<li><div class="oem-supply-company"><strong>${esc(s.name)}</strong>${renderEvidenceBadge(s.evidence)}</div><p>${esc(s.product)} <span class="oem-supply-stage">${esc(s.status)}</span></p>${s.relationship?`<small class="oem-supply-relationship">${esc(s.relationship)}</small>`:''}</li>`).join('')}</ul>`:`<p class="oem-supply-unconfirmed">${esc(group.emptyLabel||'협력업체 미정')}</p>`}
-      <details data-supply-details="${esc(group.id)}"><summary>근거 · 확인 범위</summary><p>${esc(group.note)}</p><nav aria-label="${esc(group.part)} 근거 자료">${sourceIds.map(id=>{const s=maker.sources[id];return `<a href="${safeUrl(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label)} <time>${esc(s.date)}</time> ↗</a>`;}).join('')}</nav></details>
+      ${group.detail==='actuator'?`<button type="button" class="oem-structure-button" data-actuator-open="${esc(group.id)}" aria-haspopup="dialog">구조 확대 <span aria-hidden="true">↗</span></button>`:''}
+      <details data-supply-details="${esc(group.id)}"><summary>근거 · 확인 범위</summary><p>${esc(group.note)}</p><nav aria-label="${esc(group.part)} 근거 자료">${sourceIds.map(id=>{const s=maker.sources[id];return s.url?`<a href="${safeUrl(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label)} <time>${esc(s.date)}</time> ↗</a>`:`<span class="oem-source-note">${esc(s.label)} <time>${esc(s.date)}</time></span>`;}).join('')}</nav></details>
     </article>`;
   };
   root.classList.add('oem-page');
@@ -23,7 +27,7 @@ export function renderSupplyMap(root,maker,manufacturers,onMakerSelect,focusSele
       <header class="oem-model-bar"><div class="oem-model-name"><span class="oem-maker">${esc(maker.name)}</span><h2 id="oem-model-title">${esc(maker.model)} <span>${esc(maker.modelKo)}</span></h2></div><div class="oem-map-tools"><span>연결 기업 <b>${companyCount}</b> · 부품 분야 <b>${groups.length}</b></span><button type="button" data-supply-reset aria-pressed="true">전체 연결</button></div></header>
       ${maker.announcement?`<div class="oem-supply-summary"><p>${esc(maker.summary)}</p><div>${renderEvidenceBadge(maker.announcement.evidence)}<span>${esc(maker.status)}</span><a href="${safeUrl(maker.announcement.source.url)}" target="_blank" rel="noopener noreferrer">${esc(maker.announcement.source.label)} · ${esc(maker.announcement.source.date)} ↗</a></div></div>`:''}
       ${maker.supplyContext?`<p class="oem-supply-context">${esc(maker.supplyContext)}</p>`:''}
-      <div class="oem-supply-toolbar"><span>부위 번호를 클릭하면 공급 근거를 볼 수 있어요</span>${renderEvidenceLegend()}<time>확인 ${esc(maker.reviewedAt)}</time></div>
+      <div class="oem-supply-toolbar"><span>${groups.some(g=>g.detail==='actuator')?'구동 부위를 클릭하면 부품 구조를 확대해 볼 수 있어요':'부위 번호를 클릭하면 공급 근거를 볼 수 있어요'}</span>${renderEvidenceLegend()}<time>확인 ${esc(maker.reviewedAt)}</time></div>
       <div class="oem-supply-map" data-supply-selected="all">
         <div class="oem-supply-column oem-supply-left">${groups.filter(g=>g.side==='left').map(card).join('')}</div>
         <div class="oem-supply-figure"><div class="oem-supply-art"><img src="${esc(maker.image)}" width="1024" height="1536" alt="${esc(maker.name)} ${esc(maker.model)} ${maker.imageKind==='placeholder'?'임시 콘셉트 · 실제 외형 아님':'부품 공급 지도'}" fetchpriority="high">
@@ -34,7 +38,7 @@ export function renderSupplyMap(root,maker,manufacturers,onMakerSelect,focusSele
       <footer class="oem-map-footnote"><p>${esc(maker.note)}</p><a href="${safeUrl(maker.modelUrl)}" target="_blank" rel="noopener noreferrer">${esc(maker.name)} 모델 정보 ↗</a></footer>
       <p class="oem-art-note">${maker.imageKind==='placeholder'?'여러 휴머노이드의 디자인 요소를 조합한 임시 콘셉트 · 실제 제품 외형 아님':'사용자 제공 사진을 참고한 설명용 라인아트 · 실제 설계도 아님'} · 연결 기업 ${companyCount}개는 공식 발표·언론 보도·IR 소통·참여 전망으로 구분합니다.</p>
       <p class="oem-screen-reader" data-supply-announcement aria-live="polite"></p>
-    </section>`;
+    </section>${groups.some(g=>g.detail==='actuator')?'<dialog class="actuator-detail" aria-labelledby="actuator-detail-title"></dialog>':''}`;
   const select=(id,scroll=false)=>{
     root.querySelector('.oem-supply-map').dataset.supplySelected=id;
     root.querySelectorAll('[data-supply-card]').forEach(el=>el.classList.toggle('is-selected',el.dataset.supplyCard===id));
@@ -47,13 +51,28 @@ export function renderSupplyMap(root,maker,manufacturers,onMakerSelect,focusSele
       root.querySelector(`[data-supply-card="${id}"]`).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
     }
   };
+  const dialog=root.querySelector('.actuator-detail');
+  let detailOpener=null;
+  const closeDetail=()=>{if(!dialog?.open)return;dialog.close();if(detailOpener?.isConnected)detailOpener.focus({preventScroll:true});};
+  const openDetail=(id,trigger)=>{
+    if(!dialog||!groups.some(g=>g.id===id&&g.detail==='actuator'))return;
+    detailOpener=trigger;dialog.innerHTML=renderActuatorDetail(maker);
+    selectActuatorPart(dialog,maker,id==='reducers'?'reducer':'all');
+    dialog.showModal();
+  };
+  if(dialog)dialog.addEventListener('cancel',event=>{event.preventDefault();closeDetail();});
   root.onclick=event=>{
+    if(event.target===dialog||event.target.closest('[data-actuator-close]')){closeDetail();return;}
+    const component=event.target.closest('[data-actuator-part]');
+    if(component){selectActuatorPart(dialog,maker,component.dataset.actuatorPart);return;}
+    const detailTrigger=event.target.closest('[data-actuator-open]');
+    if(detailTrigger){select(detailTrigger.dataset.actuatorOpen);openDetail(detailTrigger.dataset.actuatorOpen,detailTrigger);return;}
     const makerButton=event.target.closest('[data-maker-select]');
     if(makerButton){const id=makerButton.dataset.makerSelect;history.replaceState(null,'','#'+encodeURIComponent(id));onMakerSelect(id,true);return;}
     const selected=event.target.closest('[data-supply-select]');
-    if(selected){select(selected.dataset.supplySelect,selected.classList.contains('oem-supply-pin')||selected.classList.contains('oem-supply-external'));return;}
+    if(selected){const id=selected.dataset.supplySelect;const detail=groups.find(g=>g.id===id)?.detail==='actuator';select(id,!detail&&(selected.classList.contains('oem-supply-pin')||selected.classList.contains('oem-supply-external')));if(detail)openDetail(id,selected);return;}
     if(event.target.closest('[data-supply-reset]'))select('all');
   };
-  root.onkeydown=event=>{if(event.key==='Escape'){event.preventDefault();select('all');}};
+  root.onkeydown=event=>{if(event.key==='Escape'){event.preventDefault();if(dialog?.open)closeDetail();else select('all');}};
   if(focusSelector)root.querySelector(`[data-maker-select="${maker.id}"]`)?.focus({preventScroll:true});
 }
