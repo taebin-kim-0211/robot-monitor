@@ -72,7 +72,7 @@ function showPoint(index) {
   }
   panel.querySelector("[data-activity-latest]").hidden = !pinnedDate;
   panel.querySelector('[data-metric="cap"] figcaption small').textContent = point.live ? "잠정, 조원" : "추정, 조원";
-  const partial = point.live && point.turnoverCount < point.listed;
+  const partial = point.turnoverCount < point.listed;
   panel.querySelector('[data-metric="turnover"] figcaption small').textContent =
     partial ? `${point.turnoverCount}/${point.listed}종목 집계, 억원` : "억원";
   if (point.live && point.turnover == null) panel.querySelector('[data-activity-value="turnover"]').textContent = "수신 대기";

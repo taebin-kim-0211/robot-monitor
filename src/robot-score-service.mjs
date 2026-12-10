@@ -10,5 +10,8 @@ export async function createRobotScoreService(alertDirectory) {
   const directory = join(alertDirectory, 'scores');
   const store = await new RobotScoreStore({directory, ids: [...domestic.stocks, ...overseas].map(s => s.id)}).init();
   const auth = await new RobotScoreAuth({directory}).init();
-  return createScoreHandler({store, auth, origin: 'https://taebin-kim-0211.github.io'});
+  const {events} = JSON.parse(await readFile(new URL('../data/robot-content.json', import.meta.url), 'utf8'));
+  const ratings = await new RobotScoreStore({directory, ids: events.map(e => e.id), filename: 'event-ratings.json', field: 'ratings',
+    validate: value => value === null || (Number.isInteger(value) && value >= 1 && value <= 3)}).init();
+  return createScoreHandler({store, ratings, auth, origin: 'https://taebin-kim-0211.github.io'});
 }

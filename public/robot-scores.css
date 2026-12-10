@@ -13,3 +13,14 @@
 #score-owner-dialog [role=alert],#score-dialog [role=alert]{color:#f0b566;font-size:13px}
 .score-owner-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 .score-import-preview{max-height:180px;overflow:auto;font-size:12px;line-height:1.8;border:1px solid #334155;padding:8px;border-radius:6px;white-space:pre-line}
+
+.event-rating-edit{border:0;background:transparent;cursor:pointer;padding:.35rem;white-space:nowrap;font:inherit;color:var(--warning,#e9ba72)}
+.event-rating-edit:hover,.event-rating-edit:focus-visible{outline:1px solid currentColor;border-radius:4px}
+.event-rating-off{opacity:.35}
+.event-rating-dialog{width:min(480px,calc(100vw - 32px));padding:24px;background:var(--panel,#151b22);color:var(--text,#e6edf3);border:1px solid var(--line,#34414c);border-radius:12px}
+.event-rating-dialog::backdrop{background:#0009}
+.event-rating-dialog h2{font-size:1.1rem;line-height:1.6}
+.event-rating-dialog fieldset{display:flex;gap:16px;flex-wrap:wrap;margin:20px 0;border:0;padding:0}
+.event-rating-dialog label{cursor:pointer;color:#e9ba72;padding:10px}
+.event-rating-dialog label span{color:var(--text,#e6edf3);font-size:.85rem}
+.event-rating-dialog [role=alert]{color:#f08a80;line-height:1.6}

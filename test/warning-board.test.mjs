@@ -59,3 +59,21 @@ test("price proximity measures the rise from the comparison price to the tick-ro
   assert.equal(partial.complete, false);
   assert.equal(priceProximity(null, id, null, null, now).state, "unknown");
 });
+
+test('risk view includes near prices and attention escalation without inventing designations',()=>{
+ const rows={
+  near:{official:official(),prices:prices(1000,[1040,1100,1200])},
+  far:{official:official(),prices:prices(1000,[1060,1100,1200])},
+  attention:{official:official([notice('attention')]),prices:prices(1000,[990,1100,1200])},
+  announced:{official:official([notice('attention',today,{reason:'투자경고종목 지정예고'})]),prices:prices(1000,[1200,1300,1400])},
+  warning:{official:official([notice('warning')]),prices:prices(1000,[990,1100,1200])},
+  unknown:{official:official([],false),prices:prices(1000,[990,1100,1200])},
+ };
+ const stocks=Object.keys(rows).map(id=>stock(id));
+ const board=marketWarningBoard(stocks,feed(rows),{},null,now);
+ assert.deepEqual(board.risk.map(r=>r.stock.id),['announced','attention','near']);
+ assert.equal(board.risk.find(r=>r.stock.id==='near').first,undefined);
+ assert.equal(board.risk.find(r=>r.stock.id==='attention').first.level,'attention');
+ assert.equal(board.total,6);
+ assert.equal(marketWarningBoard(stocks,feed(rows),{},null,now+86400000).risk.length,0);
+});

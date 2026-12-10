@@ -36,3 +36,23 @@ node --test test/robot-scores.test.mjs test/robot-score-client.test.mjs test/rob
 ```
 
 Never commit a production password or temporary bearer token. Production verification should not write fabricated stock scores; use the isolated test store for save/restart tests and check public read/CORS/unauthenticated rejection on the live endpoint.
+
+## Event importance
+
+The events page shares the existing owner login and uses `GET/PATCH /robot-scores?scope=events`.
+Only integer ratings 1–3 are accepted (null restores the editorial default). Public responses contain
+`ratings`, `revision` and `updatedAt`. Writes require the same exact Origin, bearer session and
+revision checks as stock scores. Event IDs are restricted to `data/robot-content.json`.
+
+Overrides are stored separately in `scores/event-ratings.json`, with an atomic backup, so stock
+scores and event importance do not overwrite each other. Missing overrides use the content default.
+A network failure keeps the last confirmed values; a failed write is never reported as saved.
+The UI refreshes public values every minute while visible and checks for concurrent writes.
+
+Deploy the new server code in the existing checkout, then restart `cybersecurity-quotes`.
+The existing Caddy score route already accepts this query parameter; no firewall or proxy changes
+are required. No password setup or credential migration is needed. A restarted server invalidates
+old login sessions, so sign in again when editing.
+
+Verification: `node --test test/robot-event-ratings.test.mjs test/robot-scores.test.mjs test/robot-score-auth.test.mjs`.
+Live read: `https://54-116-244-40.sslip.io/robot-scores?scope=events` must return a `ratings` object.

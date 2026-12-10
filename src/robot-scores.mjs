@@ -18,8 +18,9 @@ export async function atomicJson(path, value) {
 }
 
 export class RobotScoreStore {
-  constructor({directory, ids, clock = Date.now}) {
-    this.directory = directory; this.path = join(directory, 'scores.json');
+  constructor({directory, ids, clock = Date.now, filename = 'scores.json', field = 'scores', validate = validScore}) {
+    this.directory = directory; this.path = join(directory, filename);
+    this.field = field; this.validate = validate;
     this.ids = new Set(ids); this.clock = clock; this.queue = Promise.resolve();
   }
   async init() {
@@ -27,24 +28,24 @@ export class RobotScoreStore {
     try { this.state = JSON.parse(await readFile(this.path, 'utf8')); }
     catch (error) {
       if (error.code !== 'ENOENT') throw error; // Never replace a corrupt store with an empty one.
-      this.state = {version: 1, revision: 0, updatedAt: null, scores: {}};
+      this.state = {version: 1, revision: 0, updatedAt: null, [this.field]: {}};
       await atomicJson(this.path, this.state);
     }
-    if (this.state.version !== 1 || !Number.isSafeInteger(this.state.revision) || this.state.revision < 0 || !object(this.state.scores)
-      || Object.values(this.state.scores).some(value => !validScore(value))) throw Error('Invalid score store');
+    if (this.state.version !== 1 || !Number.isSafeInteger(this.state.revision) || this.state.revision < 0 || !object(this.state[this.field])
+      || Object.values(this.state[this.field]).some(value => !this.validate(value))) throw Error('Invalid score store');
     return this;
   }
   snapshot() {
     return {revision: this.state.revision, updatedAt: this.state.updatedAt,
-      scores: Object.fromEntries(Object.entries(this.state.scores).filter(([id]) => this.ids.has(id)))};
+      [this.field]: Object.fromEntries(Object.entries(this.state[this.field]).filter(([id]) => this.ids.has(id)))};
   }
   update(body) {
     const operation = this.queue.then(async () => {
       if (!object(body) || !Number.isSafeInteger(body.revision) || !object(body.changes)) throw new ScoreError(400, 'invalid_input');
       const entries = Object.entries(body.changes);
-      if (!entries.length || entries.length > this.ids.size || entries.some(([id, value]) => !this.ids.has(id) || !validScore(value))) throw new ScoreError(400, 'invalid_score');
+      if (!entries.length || entries.length > this.ids.size || entries.some(([id, value]) => !this.ids.has(id) || !this.validate(value))) throw new ScoreError(400, 'invalid_score');
       if (body.revision !== this.state.revision) throw new ScoreError(409, 'score_conflict');
-      const next = {version: 1, revision: this.state.revision + 1, updatedAt: new Date(this.clock()).toISOString(), scores: {...this.state.scores, ...body.changes}};
+      const next = {version: 1, revision: this.state.revision + 1, updatedAt: new Date(this.clock()).toISOString(), [this.field]: {...this.state[this.field], ...body.changes}};
       await copyFile(this.path, this.path + '.bak');
       await atomicJson(this.path, next);
       this.state = next;
@@ -67,14 +68,17 @@ async function readBody(req) {
   catch { throw new ScoreError(400, 'invalid_json'); }
 }
 
-export function createScoreHandler({store, auth, origin}) {
+export function createScoreHandler({store, ratings, auth, origin}) {
   return async (req, res) => {
     const headers = {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff', 'Vary': 'Origin'};
     if (req.headers.origin === origin) headers['Access-Control-Allow-Origin'] = origin;
     const reply = (status, data) => res.writeHead(status, headers).end(JSON.stringify(data));
     try {
-      const path = new URL(req.url, 'http://localhost').pathname;
+      const url = new URL(req.url, 'http://localhost'), path = url.pathname;
+      const scope = url.searchParams.get('scope');
+      if (scope && scope !== 'events') return reply(400, {error: 'invalid_scope'});
+      const selected = scope === 'events' ? ratings : store;
       if (!['/robot-scores', '/robot-scores/verify', '/robot-scores/session'].includes(path)) return reply(404, {error: 'not_found'});
       if (req.headers.origin && req.headers.origin !== origin) return reply(403, {error: 'origin_denied'});
       if (req.method === 'OPTIONS') {
@@ -84,7 +88,8 @@ export function createScoreHandler({store, auth, origin}) {
         headers['Access-Control-Max-Age'] = '600';
         res.writeHead(204, headers).end(); return;
       }
-      if (path === '/robot-scores' && req.method === 'GET') return reply(200, store.snapshot());
+      if (path === '/robot-scores' && !selected) return reply(503, {error: 'ratings_unavailable'});
+      if (path === '/robot-scores' && req.method === 'GET') return reply(200, selected.snapshot());
       // All browser mutations require the exact site origin as well as authentication.
       if (req.headers.origin !== origin) return reply(403, {error: 'origin_denied'});
       if (path === '/robot-scores/verify' && req.method === 'POST') return reply(200, await auth.verify(await readBody(req)));
@@ -92,7 +97,7 @@ export function createScoreHandler({store, auth, origin}) {
       if (!await auth.authorized(token)) return reply(401, {error: 'owner_login_required'});
       if (path === '/robot-scores/session' && req.method === 'GET') return reply(200, {owner: true});
       if (path === '/robot-scores/session' && req.method === 'DELETE') { auth.logout(token); return reply(200, {owner: false}); }
-      if (path === '/robot-scores' && req.method === 'PATCH') return reply(200, await store.update(await readBody(req)));
+      if (path === '/robot-scores' && req.method === 'PATCH') return reply(200, await selected.update(await readBody(req)));
       return reply(405, {error: 'method_not_allowed'});
     } catch (error) {
       return reply(error instanceof ScoreError ? error.status : 503, {error: error instanceof ScoreError ? error.code : 'score_service_unavailable'});

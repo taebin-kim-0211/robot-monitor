@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {once} from 'node:events';
+import {createQuoteRelay} from '../src/public-relay.mjs';
+import {RobotScoreStore,createScoreHandler} from '../src/robot-scores.mjs';
+
+test('event importance shares owner authorization but persists independently from scores',async t=>{
+ const directory=await mkdtemp(join(tmpdir(),'robot-ratings-'));t.after(()=>rm(directory,{recursive:true,force:true}));
+ const options={directory,ids:['ces'],filename:'event-ratings.json',field:'ratings',validate:n=>n===null||Number.isInteger(n)&&n>=1&&n<=3};
+ const ratings=await new RobotScoreStore(options).init();
+ const store=await new RobotScoreStore({directory,ids:['TSLA']}).init();
+ const token='x'.repeat(43),origin='https://taebin-kim-0211.github.io';
+ const auth={authorized:t=>t===token};
+ const server=createQuoteRelay({scoreHandler:createScoreHandler({store,ratings,auth,origin}),ids:[],origin});
+ server.listen(0,'127.0.0.1');await once(server,'listening');
+ t.after(()=>new Promise(resolve=>{server.closeAllConnections();server.close(resolve);}));
+ const url=`http://127.0.0.1:${server.address().port}/robot-scores?scope=events`;
+ const headers={Origin:origin,'Content-Type':'application/json',Authorization:`Bearer ${token}`};
+ const save=(revision,changes,h=headers)=>fetch(url,{method:'PATCH',headers:h,body:JSON.stringify({revision,changes})});
+ assert.deepEqual((await(await fetch(url)).json()).ratings,{});
+ assert.equal((await save(0,{ces:2},{...headers,Authorization:''})).status,401);
+ assert.equal((await save(0,{ces:2},{...headers,Origin:'https://bad.example'})).status,403);
+ for(const changes of [{ces:0},{ces:4},{ces:1.5},{ces:'3'},{TSLA:3}]) assert.equal((await save(0,changes)).status,400);
+ assert.equal((await save(0,{ces:3})).status,200);
+ assert.equal((await save(0,{ces:1})).status,409);
+ assert.equal((await new RobotScoreStore(options).init()).snapshot().ratings.ces,3);
+ assert.deepEqual(store.snapshot().scores,{});
+ assert.equal((await save(1,{ces:null})).status,200);
+ assert.equal((await new RobotScoreStore(options).init()).snapshot().ratings.ces,null);
+ assert.equal((await fetch(url.replace('events','bad'))).status,400);
+});

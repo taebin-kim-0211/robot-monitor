@@ -29,14 +29,17 @@ export function marketWarningBoard(stocks, warnings, indices, shortHeat, now = D
     const designations = [...(official?.active || [])].sort((a, b) => severity[b.level] - severity[a.level]);
     const upcoming = official?.upcoming?.[0];
     const first = designations[0];
-    const base = { stock, upcoming, officialClose: row?.officialClose };
+    const heat = shortHeat?.stocks?.[stock.id];
+    const proximity = priceProximity(row, stock, indices?.[stock.market]?.q, heat, now);
+    const monitoring = official?.complete && official.monitoring?.effective <= today && today <= official.monitoring.end;
+    const announced = monitoring || designations.some(n => /투자경고.*예고/.test(n.reason || ''));
+    const base = { stock, upcoming, officialClose: row?.officialClose, proximity, announced };
     if (first) {
       const recent = official.complete ? official.recentRelease : null;
       active.push({ ...base, first, reasons: [...new Set(designations.map(item => item.reason).filter(Boolean))],
         schedule: warningSchedule(first, recent, today) });
     } else if (official?.complete) {
-      const heat = shortHeat?.stocks?.[stock.id];
-      watch.push({ ...base, proximity: priceProximity(row, stock, indices?.[stock.market]?.q, heat, now) });
+      watch.push(base);
     } else {
       waiting.push({ ...base, recheck: official?.recheck || null });
     }
@@ -48,5 +51,10 @@ export function marketWarningBoard(stocks, warnings, indices, shortHeat, now = D
     priceOrder[a.proximity.state] - priceOrder[b.proximity.state] ||
     (a.proximity.remaining ?? Infinity) - (b.proximity.remaining ?? Infinity) || compareName(a, b));
   waiting.sort(compareName);
-  return { active, watch, waiting, verified, total: active.length + watch.length + waiting.length };
+  const risk = [...active.filter(row => row.first.level === 'attention'), ...watch]
+    .filter(row => row.upcoming || row.announced || ['hit','near'].includes(row.proximity.state))
+    .sort((a,b) => Number(Boolean(b.upcoming || b.announced)) - Number(Boolean(a.upcoming || a.announced)) ||
+      priceOrder[a.proximity.state] - priceOrder[b.proximity.state] ||
+      (a.proximity.remaining ?? Infinity) - (b.proximity.remaining ?? Infinity) || compareName(a,b));
+  return { active, watch, waiting, risk, verified, total: active.length + watch.length + waiting.length };
 }

@@ -52,7 +52,7 @@ jobs:
         run: node scripts/build-robot-site.mjs
       - name: Check shared market-warning rules and robot feed
         run: |
-          node --test test/robot-actuator-detail.test.mjs test/robot-scores.test.mjs test/robot-score-client.test.mjs test/robot-score-auth.test.mjs
+          node --test test/robot-turnover.test.mjs test/robot-event-ratings.test.mjs test/robot-actuator-detail.test.mjs test/robot-scores.test.mjs test/robot-score-client.test.mjs test/robot-score-auth.test.mjs
           node --test test/robot-quote-motion.test.mjs test/market-warnings.test.mjs test/warning-board.test.mjs test/kiwoom-client.test.mjs test/kiwoom-live.test.mjs test/robot-alert-feed.test.mjs test/robot-history.test.mjs test/robot-global.test.mjs test/robot-news.test.mjs test/naver-news.test.mjs test/public-live.test.mjs test/robot-telegram.test.mjs
           python -m unittest discover -s test -p test_robot_telegram_setup.py
           python -m unittest discover -s test -p test_naver_news_setup.py

@@ -6,6 +6,7 @@ import { getJson, fetchRealtime, fetchDaily, fetchFinance, fetchIndexRealtime, m
 import { returnBases, financeMetrics, normalizeQuote } from '../public/lib/calc.js';
 import { krxDate } from '../public/lib/sector-index.js';
 import { historicalMarket,filterStockHistory,filterStockFinance } from '../src/robot-history.mjs';
+import {fetchTurnover} from '../src/robot-turnover.mjs';
 import {fetchMainlandStock,tradingCurrencyFinance,financeIssue} from '../src/robot-global.mjs';
 import { buildRobotNews } from './build-robot-news.mjs';
 import { applyRobotQuoteMotion } from './lib/robot-quote-motion.mjs';
@@ -37,11 +38,12 @@ console.log('Verified name/code and market cap for all 54 requested stocks.');
 const quotes = await fetchRealtime('KR',ids);
 date = Object.values(quotes).map(q=>krxDate(q.at)).filter(Boolean).sort().at(-1) || date;
 const details = await mapLimit(members.stocks,4,async stock=>{
-  const [history,finance] = await Promise.all([
+  const [history,finance,turnover] = await Promise.all([
     fetchDaily('KR',stock.id,range),
     fetchFinance('KR',stock.id).catch(()=>null),
+    fetchTurnover(stock.id),
   ]);
-  return {history,finance};
+  return {history:history.map(bar=>({...bar,...turnover.get(bar.date)})),finance};
 });
 const stocks = members.stocks.map((member,i)=>{
   const row=raw[member.id], detail=details[i].value;
@@ -130,6 +132,7 @@ for (const entry of await readdir(root,{withFileTypes:true})) {
 }
 await cp(new URL('lib/',root),new URL('lib/',out),{recursive:true});
 await cp(new URL('../public/lib/quote-status.js',import.meta.url),new URL('lib/quote-status.js',out));
+await cp(new URL('../public/lib/warning-board.js',import.meta.url),new URL('lib/warning-board.js',out));
 await cp(new URL('../public/lib/robot-alert-feed.js',import.meta.url),new URL('lib/robot-alert-feed.js',out));
 await cp(new URL('../public/lib/robot-currency.js',import.meta.url),new URL('lib/robot-currency.js',out));
 let common=await source('common.js');
@@ -149,6 +152,7 @@ let app=applyRobotQuoteMotion(rename(await source('app.js')));
 if (!directHeat.test(app)) throw new Error('Review upstream short-heat fetch before adapting alerts.');
 directHeat.lastIndex=0;
 app=app.replace(directHeat,'loadJson("data/short-heat.json")');
+app=app.replace('const label = compactMarketWarning(badge);',`const label = compactMarketWarning(badge).replace('주의 후보', '투경 예고').replace('예고후보', '예고 위험');`);
 app=app.replaceAll('네이버 금융에서 열기','종목 정보에서 열기').replace('해외 실적은 최근 확정 분기와 TTM','해외 실적은 확정 분기·TTM · 미확인·반기·중복 원천값은 제외');
 app=app.replace('stock.kind === "GL" && stock.market !== "TSE"','stock.kind === "GL" && stock.country === "US"');
 app=app.replace('stock.q = { p, chg, cap, capKrw, tv, at, st, src,','stock.q = { p, chg, cap, capKrw, tv, at, st, src, capEstimated: live.capEstimates?.[stock.id] ?? stock.q?.capEstimated ?? false,');
@@ -167,9 +171,9 @@ sectors=sectors.replace('b.history.filter(p=>p.date>=dates[0])','b.history.filte
 sectors=sectors.replace("['security','semi','bio','robot']","['security','overseas']");
 sectors=sectors.replace('시작일 미상장 종목은 제외.', '시작일 미상장 종목과 AGLT 합병 전 구간은 제외. 해외 수익률은 각 종목의 현지 통화 기준이며 국내·해외 비교는 양쪽 종가가 확보된 날짜까지 표시.');
 await write('sectors.js',sectors);
-let activity=rename(await source('market-activity.js'));
+let activity=rename(await readFile(new URL('../public/market-activity.js',import.meta.url),'utf8'));
 activity=activity.replace('current?.date > data.bars.at(-1).date ? [...data.bars, current] : data.bars','current ? [...data.bars.filter(p=>p.date<current.date), current] : data.bars');
-activity=activity.replace(/과거 시총은 현재 시총과 현재가로 역산한 주식수[\s\S]*?표시합니다\./,'과거 시총은 현재 주식수에 네이버 수정종가를 적용한 추정치로, 당시 증자·감자 등 주식수 변동을 재현하지 않습니다. 상장 전 구간은 제외합니다. 거래대금은 현재 수신한 누적값만 표시합니다. 시총 구성에서 전체 수집 기간과 해외 로봇주도 볼 수 있습니다.');
+activity=activity.replace(/과거 시총은 현재 시총과 현재가로 역산한 주식수[\s\S]*?표시합니다\./,'과거 시총은 현재 주식수에 네이버 수정종가를 적용한 추정치로, 당시 증자·감자 등 주식수 변동을 재현하지 않습니다. 상장 전 구간은 제외합니다. 과거 거래대금은 다음 금융 일별 실거래대금(통합값 우선, 미제공 시 KRX)을 합산합니다. 당일은 실시간 누적 잠정값입니다. 자료가 없는 종목은 합계에서 제외하고 집계 종목 수를 표시합니다. 시총 구성에서 전체 수집 기간과 해외 로봇주도 볼 수 있습니다.');
 activity=activity.replaceAll('3년 시총 구성 보기','전체 시총 구성 보기');
 await write('market-activity.js',activity);
 let composition=rename(await source('market-composition.js'));
@@ -197,8 +201,8 @@ compositionHtml=compositionHtml.replace('class="kosdaq-share"','class="kosdaq-sh
 compositionHtml=compositionHtml.replace(/<p class="composition-source">[\s\S]*?<\/p>/,'<p class="composition-source">기업 전체 시총 기준. 과거 시총은 현재 주식수와 수정종가로 복원한 추정치이며 당시 증자·감자 등 주식수 변동은 미반영합니다. 해외 원화 시총은 현재 환율 고정. 미국·일본·중국·홍콩의 거래일과 마감 시간은 서로 다릅니다. 상장 전과 AGLT 합병 전 구간은 제외하며, 당시 상장된 현재 목록의 종목만 합산합니다. 따라서 종목 편입 효과가 포함되며 투자 수익률은 첫 화면의 수익률 비교를 이용하세요.</p>');
 await write('market-composition.html',compositionHtml);
 const header=home.match(/<header class="top">[\s\S]*?<\/header>/)[0].replace('aria-current="page"','').replace('불러오는 중','자료 구성 예정');
-await write('market-alerts.html',rename(await source('market-alerts.html')));
-await write('market-alerts.js',rename(await source('market-alerts.js')).replace(directHeat,'loadJson("data/short-heat.json")'));
+await write('market-alerts.html',rename(await readFile(new URL('../public/market-alerts.html',import.meta.url),'utf8')));
+await write('market-alerts.js',rename(await readFile(new URL('../public/market-alerts.js',import.meta.url),'utf8')).replace(directHeat,'loadJson("data/short-heat.json")'));
 for (const [name,title] of [['autonomy','자율주행'],['news','로봇 뉴스'],['events','로봇 주요 이벤트'],['positions','로봇 밸류체인'],['manufacturers','완성로봇사별']]) {
   const briefing=['news','events'].includes(name),pageScript=briefing?`robot-${name}-page.js`:'robot-pages.js';
   await write(`${name}.html`,`<!doctype html><html lang="ko" data-default-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${title} | 로봇 모니터</title><link rel="icon" href="data:,"><link rel="stylesheet" href="styles.css">${name==='events'?'<link rel="stylesheet" href="events.css">':''}<script src="theme.js"></script></head><body class="app ${name==='events'?'events-page':''}">${header.replace('<span id="status-text">자료 구성 예정</span>','')}<main class="robot-page" id="robot-page" data-page="${name}"><p>자료를 불러오는 중입니다.</p></main><script type="module" src="${pageScript}"></script></body></html>`);
@@ -210,7 +214,7 @@ activityLib=activityLib.replace('"1Y": "1년"','"1Y": "1년", "3Y":"3년", "5Y":
 await write('lib/market-activity.js',activityLib);
 await write('lib/market-composition.js',(await readFile(new URL('lib/market-composition.js',out),'utf8')).replace('[1, 3, 6, 12, 24, 36]','[1, 3, 6, 12, 24, 36, 60, 1200]'));
 await write('lib/stock-scores.js',await readFile(new URL('../public/lib/robot-stock-scores.js',import.meta.url),'utf8'));
-for(const file of ['lib/robot-score-client.js','lib/robot-score-login.js','robot-scores.css'])await cp(new URL('../public/'+file,import.meta.url),new URL(file,out));
+for(const file of ['lib/robot-score-client.js','lib/robot-score-login.js','lib/robot-event-ratings.js','robot-scores.css'])await cp(new URL('../public/'+file,import.meta.url),new URL(file,out));
 await write('styles.css',await source('styles.css'));
 // Refresh every JS import and HTML asset reference after the robot-specific changes.
 const entries=async dir=>(await readdir(dir,{withFileTypes:true})).flatMap(e=>e.isDirectory()?[]:[new URL(e.name,dir)]);
@@ -224,6 +228,7 @@ for(const file of [...js,...(await entries(out)).filter(p=>/\.html$/.test(p.path
     text=text.replace(/(<a\b[^>]*class="brand"[^>]*>\s*)<svg\b[\s\S]*?<\/svg>/,(_,brand)=>brand+robotMark);
     const current=file.pathname.split('/').at(-1);
     if(current==='manufacturers.html')text=text.replace('</head>','<link rel="stylesheet" href="robot-manufacturers.css"></head>');
+    if(current==='events.html')text=text.replace('</head>','<link rel="stylesheet" href="robot-scores.css"></head>');
     if(current==='index.html')text=text.replace('</head>','<link rel="stylesheet" href="robot-quote-motion.css"><link rel="stylesheet" href="robot-scores.css"></head>');
     const navigation=[['index','종목'],['autonomy','자율주행'],['market-alerts','시장경보'],['news','뉴스'],
       ['market-composition','시총 구성'],['events','주요 이벤트'],['positions','밸류체인'],['manufacturers','완성로봇사별']];
