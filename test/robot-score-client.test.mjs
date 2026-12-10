@@ -25,3 +25,10 @@ test('client sends expected revision and bearer token only in headers', async ()
   }});
   client.token = 'example'; assert.equal((await client.save(4, {TSLA: null})).revision, 5);
 });
+test('browser fetch is called without a class receiver', async () => {
+  const client = new ScoreClient({request: async function () {
+    assert.equal(this, undefined, 'Window.fetch must not receive ScoreClient as this');
+    return new Response('{"revision":0,"scores":{}}');
+  }});
+  assert.equal((await client.read()).revision, 0);
+});

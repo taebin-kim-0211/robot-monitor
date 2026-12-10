@@ -19,9 +19,9 @@ export function missingScores(local, remote) {
 export class ScoreClient {
   constructor({request = fetch, endpoint = scoreEndpoint} = {}) { this.request = request; this.endpoint = endpoint; this.token = null; }
   async call(path = '', {method = 'GET', body} = {}) {
-    let response; const requestToken = this.token;
+    let response; const requestToken = this.token; const request = this.request;
     try {
-      response = await this.request(this.endpoint + path, {method, cache: 'no-store', credentials: 'omit',
+      response = await request(this.endpoint + path, {method, cache: 'no-store', credentials: 'omit',
         headers: {...(body !== undefined ? {'Content-Type': 'application/json'} : {}), ...(this.token ? {Authorization: `Bearer ${this.token}`} : {})},
         ...(body !== undefined ? {body: JSON.stringify(body)} : {}), signal: AbortSignal.timeout(15000)});
     } catch { const error = Error('network_error'); error.code = 'network_error'; throw error; }
