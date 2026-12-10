@@ -194,3 +194,5 @@
 @keyframes actuator-open{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
 @media(max-width:760px){.actuator-detail{width:calc(100vw - 20px);max-height:calc(100dvh - 20px)}.actuator-detail-body{grid-template-columns:1fr}.actuator-visual{border-right:0;border-bottom:1px solid #293e50;padding:10px 8px 19px}.actuator-copy{padding:22px}.actuator-detail-header{padding:18px}.actuator-detail-header h2{font-size:23px}.actuator-detail-footnote{padding:14px 18px}.actuator-part-switch button{min-height:42px;padding:9px 10px}.actuator-role{min-height:0}}
 @media(prefers-reduced-motion:reduce){.actuator-detail[open]{animation:none}.actuator-diagram [data-actuator-art]{transition:none}}
+
+.actuator-diagram [data-actuator-part]{cursor:pointer}.actuator-diagram [data-actuator-part]:hover{filter:brightness(1.25)}.actuator-diagram [data-actuator-part]:focus-visible{outline:2px solid #b7e6ff;outline-offset:5px}

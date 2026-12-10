@@ -52,3 +52,11 @@ test('expanded copy escapes customer and supplier text',()=>{
   assert.ok(html.includes('A&amp;B'));
   assert.ok(html.includes('실제 로봇의 내부 배치'));
 });
+
+test('diagram components provide direct keyboard-accessible controls',()=>{
+  const html=renderActuatorDetail(componentMaker);
+  for(const id of ['assembly','motor','reducer','controller']){
+    assert.ok(html.includes('data-actuator-art="'+id+'" data-actuator-part="'+id+'" role="button" tabindex="0"'));
+  }
+  assert.ok(!html.includes('aria-hidden="true"><defs>'));
+});

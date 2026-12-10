@@ -73,6 +73,6 @@ export function renderSupplyMap(root,maker,manufacturers,onMakerSelect,focusSele
     if(selected){const id=selected.dataset.supplySelect;const detail=groups.find(g=>g.id===id)?.detail==='actuator';select(id,!detail&&(selected.classList.contains('oem-supply-pin')||selected.classList.contains('oem-supply-external')));if(detail)openDetail(id,selected);return;}
     if(event.target.closest('[data-supply-reset]'))select('all');
   };
-  root.onkeydown=event=>{if(event.key==='Escape'){event.preventDefault();if(dialog?.open)closeDetail();else select('all');}};
+  root.onkeydown=event=>{const component=event.target.closest?.('[data-actuator-part][role="button"]');if(component&&(event.key==='Enter'||event.key===' ')){event.preventDefault();selectActuatorPart(dialog,maker,component.dataset.actuatorPart);return;}if(event.key==='Escape'){event.preventDefault();if(dialog?.open)closeDetail();else select('all');}};
   if(focusSelector)root.querySelector(`[data-maker-select="${maker.id}"]`)?.focus({preventScroll:true});
 }
