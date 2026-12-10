@@ -443,7 +443,51 @@
       "summary": "사람의 공간과 도구에 맞춰 설계한 휴머노이드",
       "status": "3세대 휴머노이드",
       "suppliers": [],
-      "note": "공급 기업과 제품을 확인하는 대로 해당 부위에 연결합니다."
+      "note": "삼현 IR 노트의 고객사별 세부 품목을 반영했습니다. 샘플·협의 단계이며 확정 양산 계약과 구분합니다. 회사 단위의 관계로, 표시한 모델과 관절 위치는 설명용 예시입니다.",
+      "sources": {
+        "samhyunIr20260911": {
+          "label": "삼현 1:1 미팅 · 사용자 제공 IR 노트",
+          "kind": "ir",
+          "date": "2026-09-11"
+        }
+      },
+      "reviewedAt": "2026-12-10",
+      "supplyGroups": [
+        {
+          "id": "actuation",
+          "part": "관절 구동 · 모터",
+          "side": "right",
+          "color": "#c5adff",
+          "anchor": {
+            "x": 68,
+            "y": 34
+          },
+          "detail": "actuator",
+          "suppliers": [
+            {
+              "companyId": "samhyun",
+              "name": "삼현",
+              "product": "모터",
+              "components": [
+                "motor"
+              ],
+              "status": "샘플 납품 · 양산 협의",
+              "evidence": "ir",
+              "sources": [
+                "samhyunIr20260911"
+              ],
+              "irContact": {
+                "channel": "회사 IR · 1:1 미팅",
+                "reportedBy": "사용자 제공 미팅 노트",
+                "date": "2026-09-11"
+              },
+              "relationship": "2026.09.11 IR 노트 기준 · 고객사별 논의 품목"
+            }
+          ],
+          "note": "삼현 IR 노트의 고객사별 세부 품목을 반영했습니다. 샘플·협의 단계이며 확정 양산 계약과 구분합니다. 회사 단위의 관계로, 표시한 모델과 관절 위치는 설명용 예시입니다."
+        }
+      ],
+      "supplyContext": "삼현 · 2026.09.11 IR 소통 · 샘플·양산 협의 단계"
     },
     {
       "id": "agility-robotics",
@@ -456,7 +500,51 @@
       "summary": "물류·제조 현장의 반복 작업을 위한 휴머노이드",
       "status": "개발 중 · 차세대 모델",
       "suppliers": [],
-      "note": "공급 기업과 제품을 확인하는 대로 해당 부위에 연결합니다."
+      "note": "삼현 IR 노트의 고객사별 세부 품목을 반영했습니다. 샘플·협의 단계이며 확정 양산 계약과 구분합니다. 회사 단위의 관계로, 표시한 모델과 관절 위치는 설명용 예시입니다.",
+      "sources": {
+        "samhyunIr20260911": {
+          "label": "삼현 1:1 미팅 · 사용자 제공 IR 노트",
+          "kind": "ir",
+          "date": "2026-09-11"
+        }
+      },
+      "reviewedAt": "2026-12-10",
+      "supplyGroups": [
+        {
+          "id": "actuation",
+          "part": "관절 구동 · 모터",
+          "side": "right",
+          "color": "#c5adff",
+          "anchor": {
+            "x": 61,
+            "y": 65
+          },
+          "detail": "actuator",
+          "suppliers": [
+            {
+              "companyId": "samhyun",
+              "name": "삼현",
+              "product": "모터",
+              "components": [
+                "motor"
+              ],
+              "status": "Spec-in · 양산 협의",
+              "evidence": "ir",
+              "sources": [
+                "samhyunIr20260911"
+              ],
+              "irContact": {
+                "channel": "회사 IR · 1:1 미팅",
+                "reportedBy": "사용자 제공 미팅 노트",
+                "date": "2026-09-11"
+              },
+              "relationship": "2026.09.11 IR 노트 기준 · 고객사별 논의 품목"
+            }
+          ],
+          "note": "삼현 IR 노트의 고객사별 세부 품목을 반영했습니다. 샘플·협의 단계이며 확정 양산 계약과 구분합니다. 회사 단위의 관계로, 표시한 모델과 관절 위치는 설명용 예시입니다."
+        }
+      ],
+      "supplyContext": "삼현 · 2026.09.11 IR 소통 · 샘플·양산 협의 단계"
     },
     {
       "id": "lg-electronics",
@@ -479,7 +567,52 @@
         },
         "note": "공식 초청장에 이족보행 클로이드의 모습이 공개됐습니다. 이 화면은 실물 대신 별도로 제작한 임시 콘셉트를 표시합니다."
       },
-      "note": "여러 휴머노이드의 디자인 요소를 조합한 임시 콘셉트입니다. 실제 제품 외형과 다르며 공급 관계는 근거 확인 후 추가합니다."
+      "note": "삼현 IR 노트의 고객사별 세부 품목을 반영했습니다. 샘플·협의 단계이며 확정 양산 계약과 구분합니다. 회사 단위의 관계로, 표시한 모델과 관절 위치는 설명용 예시입니다. 로봇 그림은 임시 콘셉트이며 실제 제품 외형과 다릅니다.",
+      "sources": {
+        "samhyunIr20260911": {
+          "label": "삼현 1:1 미팅 · 사용자 제공 IR 노트",
+          "kind": "ir",
+          "date": "2026-09-11"
+        }
+      },
+      "reviewedAt": "2026-12-10",
+      "supplyGroups": [
+        {
+          "id": "actuation",
+          "part": "관절 구동 · 모터·제어기",
+          "side": "right",
+          "color": "#c5adff",
+          "anchor": {
+            "x": 65,
+            "y": 25
+          },
+          "detail": "actuator",
+          "suppliers": [
+            {
+              "companyId": "samhyun",
+              "name": "삼현",
+              "product": "모터·제어기",
+              "components": [
+                "motor",
+                "controller"
+              ],
+              "status": "샘플 납품 · 양산 협의",
+              "evidence": "ir",
+              "sources": [
+                "samhyunIr20260911"
+              ],
+              "irContact": {
+                "channel": "회사 IR · 1:1 미팅",
+                "reportedBy": "사용자 제공 미팅 노트",
+                "date": "2026-09-11"
+              },
+              "relationship": "2026.09.11 IR 노트 기준 · 고객사별 논의 품목"
+            }
+          ],
+          "note": "삼현 IR 노트의 고객사별 세부 품목을 반영했습니다. 샘플·협의 단계이며 확정 양산 계약과 구분합니다. 회사 단위의 관계로, 표시한 모델과 관절 위치는 설명용 예시입니다. 같은 노트에는 Meta의 모터, 해외 익명 고객사의 액추에이터 논의도 기재돼 있습니다."
+        }
+      ],
+      "supplyContext": "삼현 · 2026.09.11 IR 소통 · 샘플·양산 협의 단계"
     },
     {
       "id": "samsung-electronics",
@@ -502,16 +635,21 @@
         },
         "note": "CES 공개 일정은 언론 보도 기준으로 분류했습니다. 임시 콘셉트는 삼성전자 로봇의 실제 외형을 뜻하지 않습니다."
       },
-      "note": "12/08 한국경제의 휴머노이드 부품 협력업체 도표 기준입니다. 공급 확정·양산 계약과 구분하며, 납품 금액·수량·세부 제품명은 미공개입니다. 로봇 그림은 임시 콘셉트이고 부위 연결은 기능 설명용입니다.",
+      "note": "삼현의 액추에이터·모터는 9/11 IR 노트, 감속기와 그 외 공급사는 12/08 한국경제 도표 기준입니다. 샘플·협의와 확정 양산 계약을 구분합니다. 로봇 그림은 임시 콘셉트이며 부위 연결은 기능 설명용입니다.",
       "sources": {
         "hankyungDec": {
           "label": "한국경제 · 휴머노이드 부품 협력업체",
           "date": "2026-12-08",
           "url": "https://www.hankyung.com/article/2026120874641"
+        },
+        "samhyunIr20260911": {
+          "label": "삼현 1:1 미팅 · 사용자 제공 IR 노트",
+          "kind": "ir",
+          "date": "2026-09-11"
         }
       },
       "reviewedAt": "2026-12-10",
-      "supplyContext": "협력업체 보도 · 협의 과정에서 변경 가능",
+      "supplyContext": "협력업체 보도 · 삼현 고객사별 품목은 2026.09.11 IR 소통 기준",
       "supplyGroups": [
         {
           "id": "actuation",
@@ -536,15 +674,27 @@
             {
               "companyId": "samhyun",
               "name": "삼현",
-              "product": "액추에이터",
-              "status": "협력업체 보도",
-              "evidence": "reported",
+              "product": "액추에이터·모터",
+              "status": "샘플 납품 · 양산 협의",
+              "evidence": "ir",
               "sources": [
+                "samhyunIr20260911",
                 "hankyungDec"
-              ]
+              ],
+              "components": [
+                "assembly",
+                "motor"
+              ],
+              "irContact": {
+                "channel": "회사 IR · 1:1 미팅",
+                "reportedBy": "사용자 제공 미팅 노트",
+                "date": "2026-09-11"
+              },
+              "relationship": "2026.09.11 IR 노트 기준 · 고객사별 논의 품목"
             }
           ],
-          "note": "도표에서 레인보우로보틱스·삼현을 액추에이터 협력업체로 제시했습니다. 적용 관절·양산 공급 단계·물량은 미공개입니다."
+          "note": "삼현은 9/11 IR 노트의 액추에이터·모터 품목을 반영했습니다. 12/08 협력업체 보도도 함께 연결합니다. 레인보우로보틱스는 보도 기준이며, 구체적 적용 관절·물량은 미공개입니다.",
+          "detail": "actuator"
         },
         {
           "id": "reducers",
@@ -587,7 +737,8 @@
               ]
             }
           ],
-          "note": "도표에 에스피지·이랜시스·삼현이 기재됐습니다. 삼현의 액추에이터·감속기 관계는 각각 표시하되 연결 기업 수에서는 한 번만 집계합니다. 세부 형식·감속비는 미공개입니다."
+          "note": "도표에 에스피지·이랜시스·삼현이 기재됐습니다. 삼현의 액추에이터·감속기 관계는 각각 표시하되 연결 기업 수에서는 한 번만 집계합니다. 세부 형식·감속비는 미공개입니다.",
+          "detail": "actuator"
         },
         {
           "id": "hands",

@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {actuatorSuppliers,renderActuatorDetail,selectActuatorPart} from '../public/robot-actuator-detail.js';
@@ -53,6 +54,27 @@ test('expanded copy escapes customer and supplier text',()=>{
   assert.ok(html.includes('실제 로봇의 내부 배치'));
 });
 
+const makers=JSON.parse(readFileSync(new URL('../data/robot-manufacturers.json',import.meta.url),'utf8')).manufacturers;
+test('Samhyun customer scopes follow the IR note without implying additional components',()=>{
+  const expected={
+    'samsung-electronics':['assembly','motor','reducer'],
+    'lg-electronics':['motor','controller'],
+    'figure-ai':['motor'],
+    'agility-robotics':['motor']
+  };
+  for(const [id,parts] of Object.entries(expected)){
+    const maker=makers.find(m=>m.id===id);
+    const sam=actuatorSuppliers(maker).filter(s=>s.companyId==='samhyun');
+    assert.deepEqual([...new Set(sam.flatMap(s=>s.components))].sort(),[...parts].sort(),id);
+    for(const s of sam.filter(s=>s.evidence==='ir')){
+      assert.equal(s.irContact.date,'2026-09-11');
+      assert.ok(s.sources.every(key=>maker.sources[key]));
+    }
+    if(id!=='samsung-electronics')assert.equal(actuatorSuppliers(maker,'assembly').length,0,id);
+  }
+  const samsung=makers.find(m=>m.id==='samsung-electronics');
+  assert.equal(actuatorSuppliers(samsung,'reducer').find(s=>s.companyId==='samhyun').evidence,'reported');
+});
 test('diagram components provide direct keyboard-accessible controls',()=>{
   const html=renderActuatorDetail(componentMaker);
   for(const id of ['assembly','motor','reducer','controller']){
