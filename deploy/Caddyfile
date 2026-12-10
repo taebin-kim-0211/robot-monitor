@@ -8,6 +8,13 @@
     handle @quotes {
         reverse_proxy 127.0.0.1:8790
     }
+    @scores {
+        path /robot-scores /robot-scores/verify /robot-scores/session
+        method GET POST PATCH DELETE OPTIONS
+    }
+    handle @scores {
+        reverse_proxy 127.0.0.1:8790
+    }
     handle {
         respond "Not found" 404
     }

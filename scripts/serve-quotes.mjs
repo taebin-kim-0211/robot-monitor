@@ -5,6 +5,7 @@ import { createQuoteRelay } from '../src/public-relay.mjs';
 import { RobotAlerts } from '../src/robot-alerts.mjs';
 import { RobotNewsCollector } from '../src/robot-news.mjs';
 import { RobotTelegramNotifier } from '../src/robot-telegram.mjs';
+import { createRobotScoreService } from '../src/robot-score-service.mjs';
 
 try {
   const universe = loadServiceUniverse(), sectorCodes = comparisonSectorCodes();
@@ -14,7 +15,11 @@ try {
     log: message=>console.log(message) }) : null;
   const telegram = process.env.ROBOT_ALERTS_DIR ? new RobotTelegramNotifier({directory:process.env.ROBOT_ALERTS_DIR,log:message=>console.log(message)}) : null;
   const news = process.env.ROBOT_ALERTS_DIR ? new RobotNewsCollector({directory:process.env.ROBOT_ALERTS_DIR,log:message=>console.log(message),onUpdate:data=>telegram.update(data)}) : null;
+  const scoreHandler = await createRobotScoreService(process.env.ROBOT_ALERTS_DIR).catch(() => {
+    console.error('Robot score store unavailable; quote and news services remain active.'); return null;
+  });
   const server = createQuoteRelay({ getPayload:()=>live.snapshot(), ids:universe.stocks.map(s=>s.id),
+    scoreHandler,
     getSector:()=>live.sectorSnapshot(), getRobotAlerts:()=>alerts?.snapshot(), getRobotNews:()=>news?.snapshot(), sectorCodes:[...new Set([...sectorCodes,...live.domesticCodes])], origin:'https://taebin-kim-0211.github.io' });
   server.on('error',()=>{ console.error('Quote listener failed'); live.stop(); process.exitCode=1; });
   server.listen(8790,'127.0.0.1',()=>console.log('Public quote relay listening on loopback'));

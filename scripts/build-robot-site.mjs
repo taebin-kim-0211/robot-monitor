@@ -209,8 +209,8 @@ let activityLib=await readFile(new URL('lib/market-activity.js',out),'utf8');
 activityLib=activityLib.replace('"1Y": "1년"','"1Y": "1년", "3Y":"3년", "5Y":"5년", "ALL":"전체"').replace('"1Y": 12','"1Y": 12, "3Y":36, "5Y":60, "ALL":1200');
 await write('lib/market-activity.js',activityLib);
 await write('lib/market-composition.js',(await readFile(new URL('lib/market-composition.js',out),'utf8')).replace('[1, 3, 6, 12, 24, 36]','[1, 3, 6, 12, 24, 36, 60, 1200]'));
-let score=await readFile(new URL('lib/stock-scores.js',out),'utf8');
-await write('lib/stock-scores.js',score.replace('csm.stock-score.','robot.stock-score.'));
+await write('lib/stock-scores.js',await readFile(new URL('../public/lib/robot-stock-scores.js',import.meta.url),'utf8'));
+for(const file of ['lib/robot-score-client.js','lib/robot-score-login.js','robot-scores.css'])await cp(new URL('../public/'+file,import.meta.url),new URL(file,out));
 await write('styles.css',await source('styles.css'));
 // Refresh every JS import and HTML asset reference after the robot-specific changes.
 const entries=async dir=>(await readdir(dir,{withFileTypes:true})).flatMap(e=>e.isDirectory()?[]:[new URL(e.name,dir)]);
@@ -224,7 +224,7 @@ for(const file of [...js,...(await entries(out)).filter(p=>/\.html$/.test(p.path
     text=text.replace(/(<a\b[^>]*class="brand"[^>]*>\s*)<svg\b[\s\S]*?<\/svg>/,(_,brand)=>brand+robotMark);
     const current=file.pathname.split('/').at(-1);
     if(current==='manufacturers.html')text=text.replace('</head>','<link rel="stylesheet" href="robot-manufacturers.css"></head>');
-    if(current==='index.html')text=text.replace('</head>','<link rel="stylesheet" href="robot-quote-motion.css"></head>');
+    if(current==='index.html')text=text.replace('</head>','<link rel="stylesheet" href="robot-quote-motion.css"><link rel="stylesheet" href="robot-scores.css"></head>');
     const navigation=[['index','종목'],['autonomy','자율주행'],['market-alerts','시장경보'],['news','뉴스'],
       ['market-composition','시총 구성'],['events','주요 이벤트'],['positions','밸류체인'],['manufacturers','완성로봇사별']];
     text=text.replace(/<nav aria-label="페이지">[\s\S]*?<\/nav>/,

@@ -54,9 +54,14 @@ export function publicSectorSnapshot(snapshot, codes) {
   return indices.KOSPI && indices.KOSDAQ && Object.keys(quotes).length ? { quotes, indices } : null;
 }
 
-export function createQuoteRelay({ getPayload, ids, getSector, getRobotAlerts, getRobotNews, sectorCodes = [], origin = "https://naiveinvestment.github.io" }) {
+export function createQuoteRelay({ getPayload, ids, getSector, getRobotAlerts, getRobotNews, scoreHandler, sectorCodes = [], origin = "https://naiveinvestment.github.io" }) {
   return createServer((req, res) => {
     const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Access-Control-Allow-Origin": origin, "Vary": "Origin" };
+    if (/^\/robot-scores(?:[/?]|$)/.test(req.url || '')) {
+      if (scoreHandler) void scoreHandler(req, res).catch(() => {if (!res.headersSent) res.writeHead(503, headers); res.end('{}');});
+      else res.writeHead(503, headers).end('{}');
+      return;
+    }
     if (req.url?.split("?")[0] !== "/live.json" || req.method !== "GET") { res.writeHead(404, headers).end('{}'); return; }
     if (new URL(req.url, "http://localhost").searchParams.get("robotNews") === "1") {
       const data = getRobotNews?.();
