@@ -135,7 +135,12 @@ function render() {
   if (markup === lastMarkup) return;
   const focused = document.activeElement?.dataset.alertsStock;
   const result = $("#alerts-result");
+  const expanded = new Set([...result.querySelectorAll('tr[data-stock]')]
+    .filter(row => row.querySelector('details[open]')).map(row => row.dataset.stock));
   result.innerHTML = markup;
+  for (const row of result.querySelectorAll('tr[data-stock]')) {
+    if (expanded.has(row.dataset.stock)) row.querySelectorAll('details').forEach(details => { details.open = true; });
+  }
   if (focused) result.querySelector(`[data-alerts-stock="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
   lastMarkup = markup;
 }
