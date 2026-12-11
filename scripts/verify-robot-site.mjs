@@ -43,7 +43,25 @@ const sum=snapshot.stocks.filter(s=>s.kind==='KR').reduce((total,s)=>total+s.q.c
 assert.ok(Math.abs(sum-history.bars.at(-1).cap)<0.01);
 assert.ok(history.bars.length>700,'Domestic history must cover more than three years');
 const recentTurnover=history.bars.filter(b=>!b.live).slice(-60);
-assert.ok(recentTurnover.length===60 && recentTurnover.every(b=>Number.isFinite(b.turnover)&&b.turnoverCount===b.listed),'Recent daily turnover must cover every listed member');
+assert.equal(recentTurnover.length,60,'Recent daily turnover must retain its calendar');
+assert.ok(recentTurnover.at(-1).turnoverCount===recentTurnover.at(-1).listed,'Latest completed turnover must cover every listed member');
+// Missing integrated source data is an explicit gap, never a KRX substitute.
+// Check provenance and reconcile every recent aggregate to the source rows.
+for(const id of ids)for(const row of sectors.stocks[id].history){
+ if(Number.isFinite(row.turnover))assert.equal(row.turnoverVenue,row.date<'2025-03-04'&&row.turnoverVenue==='KRX-pre-NXT'?'KRX-pre-NXT':'integrated',id+' '+row.date+' turnover venue');
+ else assert.ok(row.turnover==null,'Missing turnover must not be a non-finite number');
+}
+for(const bar of recentTurnover){
+ const amounts=ids.flatMap(id=>{
+  if(bar.constituents[id]==null)return [];
+  const row=sectors.stocks[id].history.find(p=>p.date===bar.date);
+  return Number.isFinite(row?.turnover)?[row.turnover]:[];
+ });
+ assert.equal(bar.turnoverCount,amounts.length,bar.date+' turnover coverage');
+ assert.ok(amounts.length<=bar.listed);
+ if(!amounts.length)assert.equal(bar.turnover,null);
+ else assert.ok(Math.abs(bar.turnover-amounts.reduce((sum,v)=>sum+v,0))<0.01,bar.date+' integrated turnover sum');
+}
 assert.ok(history.bars.filter(b=>Number.isFinite(b.turnover)).length>700,'Turnover history must cover more than three years');
 const foreign=read('overseas-market.json');
 assert.deepEqual(foreign.members,globalIds);
