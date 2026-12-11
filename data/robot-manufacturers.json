@@ -123,7 +123,7 @@
       "status": "산업용 휴머노이드",
       "suppliers": [],
       "note": "아틀라스 공급 보도와 현대차그룹의 휴머노이드 협력업체를 함께 표시합니다. 그룹 차원의 협력이 아틀라스 직접 납품 확정을 뜻하지는 않습니다. 부위 표시는 기능 위치이며 정확한 내부 배치도가 아닙니다. 계약금액·납품 수량은 미공개입니다.",
-      "reviewedAt": "2026-12-10",
+      "reviewedAt": "2026-12-11",
       "sources": {
         "mobis": {
           "label": "Boston Dynamics 공식 발표",
@@ -167,6 +167,11 @@
         },
         "neootoIr": {
           "label": "네오오토 회사 IR 전화 · 사용자 전달 · 통화일 미기재",
+          "kind": "ir",
+          "date": null
+        },
+        "koreapimIr": {
+          "label": "사용자 추정 · 한국피아이엠 IR 통화 후 판단(회사 미확인·통화일 미기재)",
           "kind": "ir",
           "date": null
         }
@@ -255,6 +260,35 @@
             }
           ],
           "note": "현대모비스는 아틀라스 액추에이터 협력을 공식 발표했습니다. HL만도는 12/08 현대차그룹 협력업체 도표에 추가로 명시됐습니다. HL만도의 아틀라스 직접 공급 계약·적용 관절·물량은 별도 확인 전입니다."
+        },
+        {
+          "id": "shoulder",
+          "part": "어깨 · 관절 부품",
+          "side": "left",
+          "color": "#f1b87c",
+          "anchor": {
+            "x": 32,
+            "y": 23
+          },
+          "suppliers": [
+            {
+              "companyId": "korea-pim",
+              "name": "한국피아이엠",
+              "product": "어깨 관절 부품",
+              "status": "정황상 추정 · IR 미확인",
+              "evidence": "outlook",
+              "sources": [
+                "koreapimIr"
+              ],
+              "irContact": {
+                "channel": "회사 IR · 전화",
+                "reportedBy": "사용자 전달",
+                "date": null
+              },
+              "relationship": "IR은 고객사와 공급 내용을 확답하지 않음. Boston Dynamics 연결은 사용자의 정황상 추정."
+            }
+          ],
+          "note": "한국피아이엠의 Boston Dynamics 어깨 관절 부품 공급 가능성은 사용자가 IR 통화 후 제시한 추정입니다. IR은 해당 연결을 확인하지 않았으며, 납품 여부·개발 단계·구체적 품목과 수량은 미확인입니다. 어깨 표시는 기능 설명용 위치입니다."
         },
         {
           "id": "reducers",

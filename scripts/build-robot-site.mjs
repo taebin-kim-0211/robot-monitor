@@ -12,6 +12,7 @@ import { buildRobotNews } from './build-robot-news.mjs';
 import { applyRobotQuoteMotion } from './lib/robot-quote-motion.mjs';
 import {createSubsectorData,validateClassification} from '../public/lib/robot-subsector-index.js';
 import {adaptRobotSubsectorTable} from './lib/robot-subsector-ui.mjs';
+import { enrichRobotReleaseReviews } from './lib/robot-release-reviews.mjs';
 
 const root = new URL('../dist/',import.meta.url), out = new URL('robot/',root);
 const members = JSON.parse(await readFile(new URL('../data/robot-members.json',import.meta.url),'utf8'));
@@ -100,7 +101,7 @@ await write('data/stock-scores.json',{});
 await write('data/issue-banner.json',[]);
 const robotAlerts = await getJson('https://54-116-244-40.sslip.io/live.json?robotAlerts=1',{attempts:1}).catch(()=>null);
 for (const [file,key] of [['market-warnings','marketWarnings'],['short-heat','shortHeat']]) {
-  const data=robotAlerts?.[key];
+  const data=key==='marketWarnings' ? await enrichRobotReleaseReviews(robotAlerts?.[key],stocks.filter(s=>s.kind==='KR')) : robotAlerts?.[key];
   await write(`data/${file}.json`,data?.stocks ? {...data,stocks:Object.fromEntries(ids.filter(id=>data.stocks[id]).map(id=>[id,data.stocks[id]]))}:null);
 }
 // Financial/monitor datasets require their own robot coverage, not the security subset.
@@ -144,6 +145,8 @@ await cp(new URL('lib/',root),new URL('lib/',out),{recursive:true});
 await cp(new URL('../public/lib/quote-status.js',import.meta.url),new URL('lib/quote-status.js',out));
 await cp(new URL('../public/lib/warning-board.js',import.meta.url),new URL('lib/warning-board.js',out));
 await cp(new URL('../public/lib/robot-alert-feed.js',import.meta.url),new URL('lib/robot-alert-feed.js',out));
+await cp(new URL('../public/lib/warning-release.js',import.meta.url),new URL('lib/warning-release.js',out));
+await cp(new URL('../public/lib/market-warnings.js',import.meta.url),new URL('lib/market-warnings.js',out));
 await cp(new URL('../public/lib/robot-currency.js',import.meta.url),new URL('lib/robot-currency.js',out));
 let common=await source('common.js');
 for(const name of ['fmtLocalMillion','fmtPrice']){
@@ -214,6 +217,7 @@ await write('market-composition.html',compositionHtml);
 const header=home.match(/<header class="top">[\s\S]*?<\/header>/)[0].replace('aria-current="page"','').replace('불러오는 중','자료 구성 예정');
 await write('subsectors.html',`<!doctype html><html lang="ko" data-default-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>소섹터 지수·거래대금 | 로봇 모니터</title><link rel="icon" href="data:,"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="robot-subsectors.css"><script src="theme.js"></script></head><body class="app">${header.replace('<span id="status-text">자료 구성 예정</span>','')}<main class="robot-subsectors" id="robot-subsectors"><p>소섹터 자료를 불러오는 중입니다.</p></main><script type="module" src="robot-subsectors.js"></script></body></html>`);
 await write('market-alerts.html',rename(await readFile(new URL('../public/market-alerts.html',import.meta.url),'utf8')));
+await cp(new URL('../public/market-alerts.css',import.meta.url),new URL('market-alerts.css',out));
 await write('market-alerts.js',rename(await readFile(new URL('../public/market-alerts.js',import.meta.url),'utf8')).replace(directHeat,'loadJson("data/short-heat.json")'));
 for (const [name,title] of [['autonomy','자율주행'],['news','로봇 뉴스'],['events','로봇 주요 이벤트'],['positions','로봇 밸류체인'],['manufacturers','완성로봇사별']]) {
   const briefing=['news','events'].includes(name),pageScript=briefing?`robot-${name}-page.js`:'robot-pages.js';

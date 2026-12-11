@@ -447,12 +447,39 @@ export function warningSchedule(notice, recentRelease, today) {
     return { fields };
   }
   add("최초 해제 판단일", review.date);
+  if (review.reviewDate && review.reviewDate >= today) {
+    if (review.reviewDate !== review.date) add("재판단일", review.reviewDate, "거래일 순연");
+    if (review.possibleRelease) add("해제 가능일", review.possibleRelease);
+    return { fields, source, note: "판단일 종가로 세 조건을 모두 충족해야 다음 거래일 해제 가능합니다. 거래정지 시 순연되며 최종 해제는 KRX 공시로 확인합니다." };
+  }
   if (review.firstPossible && review.date >= today) {
     add("해제 가능일", review.firstPossible);
     return { fields, source, note: "종가로 판단. 미충족 시 순연, 거래정지 시 변경." };
   }
   add("해제일", null, "공시 대기");
-  return { fields, source, note: review.date < today ? "최초 판단일이 지났습니다." : "" };
+  return { fields, source, note: review.pending || (review.date < today ? "최초 판단일이 지났습니다. 재판단 자료 확인 중입니다." : "") };
+}
+
+export function releasePriceSummary(review) {
+  const money = n => Number.isFinite(n) ? n.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '원 미만' : '자료 대기';
+  if (!review?.reviewDate) return { label: review?.pending || '공시 요건 확인 중', parts: [] };
+  const parts = [5, 15].map(n => {
+    const t = review['threshold' + n];
+    return `${n}거래일: ${money(t?.price)}${t?.baseDate ? ' (' + t.baseDate.slice(5).replace('-', '/') + ' 종가 기준)' : ''}`;
+  });
+  parts.push(`최근 15일 최고가 제외: ${money(review.high14)}`);
+  return { label: Number.isFinite(review.priceLimit) ? money(review.priceLimit) : '기준 종가 확정 대기',
+    partial: !review.complete, parts };
+}
+
+function renderReleaseConditions(review) {
+  if (!review?.reviewDate) return '';
+  const summary = releasePriceSummary(review);
+  return `<div class="warning-release-conditions"><strong>${esc(review.reviewDate)} 종가 해제 조건</strong>
+    <p><b>${esc(summary.label)}</b>${summary.partial ? ' · 일부 조건만 계산됨' : ' · 세 가격 조건의 교집합'}</p>
+    <ul>${summary.parts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
+    <p class="warning-muted">세 조건을 모두 충족해야 합니다. 기준과 같은 가격은 충족하지 않습니다. 아직 확정되지 않은 기준일 종가는 계산하지 않으며, 최종 해제는 KRX 공시로 확인합니다.</p>
+    <small>${esc(review.cutoff || '')}까지 확정 종가 반영</small></div>`;
 }
 
 function renderWarningSchedule(notice, recentRelease, today) {
@@ -460,8 +487,8 @@ function renderWarningSchedule(notice, recentRelease, today) {
   if (!fields.length) return "";
   const rows = fields.map(({ label, date, text }) => `
     <div><dt>${esc(label)}</dt><dd>${date ? `<time datetime="${esc(date)}">${esc(date)}</time>` : ""}
-      ${text ? `<span>${esc(text)}</span>` : ""}</dd></div>`).join("");
-  return `<dl class="warning-dates">${rows}</dl>${source || note ? `
+    ${text ? `<span>${esc(text)}</span>` : ""}</dd></div>`).join("");
+  return `<dl class="warning-dates">${rows}</dl>${renderReleaseConditions(notice?.releaseReview)}${source || note ? `
     <div class="warning-date-note">${note ? `<p>${esc(note)}</p>` : ""}
       ${source ? `<a href="${esc(source)}" target="_blank" rel="noopener noreferrer">지정 공시 원문 ↗</a>` : ""}</div>` : ""}`;
 }

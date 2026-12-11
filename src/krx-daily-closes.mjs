@@ -14,6 +14,6 @@ export async function fetchKrxDailyCloses(code, request = fetch) {
     const date = row.date?.slice(0, 10);
     if (!dayPattern.test(date) || !Number.isFinite(row.tradePrice) || row.tradePrice <= 0) return [];
     const dayChange = Number.isFinite(row.changeRate) ? row.changeRate * 100 : null;
-    return [{ date, close: row.tradePrice, dayChange }];
+    return [{ date, close: row.tradePrice, dayChange, volume: row.accTradeVolume }];
   }).sort((a, b) => b.date.localeCompare(a.date));
 }

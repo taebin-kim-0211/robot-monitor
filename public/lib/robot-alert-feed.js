@@ -1,3 +1,4 @@
+import { mergeReleaseDetails } from './warning-release.js';
 const endpoint = 'https://54-116-244-40.sslip.io/live.json?robotAlerts=1';
 export function createRobotAlertLoader({ fetchImpl = fetch, clock = Date.now } = {}) {
   let cached, pending, nextAttempt = 0;
@@ -17,7 +18,8 @@ export function createRobotAlertLoader({ fetchImpl = fetch, clock = Date.now } =
     const [live, backup] = await Promise.all([relay(), loadStatic(path).catch(() => null)]);
     const newer = [live?.[key], backup].filter(data => data?.stocks && Number.isFinite(Date.parse(data.checkedAt)))
       .sort((a, b) => Date.parse(b.checkedAt) - Date.parse(a.checkedAt));
-    return newer[0] || null;
+    const current = newer[0] || null;
+    return key === 'marketWarnings' ? mergeReleaseDetails(current, backup, clock()) : current;
   };
 }
 export const loadRobotAlertData = createRobotAlertLoader();

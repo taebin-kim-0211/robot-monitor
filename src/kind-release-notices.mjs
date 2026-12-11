@@ -27,6 +27,11 @@ export function parseReleaseReview(html, notice, source) {
   const footnote = text.slice(review.index + review[0].length, review.index + review[0].length + 160);
   const base = /5일\s*전날\s*(?:및|과|와)\s*15일\s*전날은\s*각각\s*\d{1,2}월\s*\d{1,2}일\s*(?:및|과|와)\s*(\d{1,2})월\s*(\d{1,2})일/.exec(footnote);
   const condition = /15일\s*전날\s*\(\s*T\s*-\s*15\s*\)의\s*종가보다\s*(75|100)\s*%\s*이상\s*상승/.exec(criteria);
+  const short = /5일\s*전날\s*\(\s*T\s*-\s*5\s*\)의\s*종가보다\s*(45|60)\s*%\s*이상\s*상승/.exec(criteria);
+  if (short && condition && /모두\s*해당하지\s*않을\s*경우/.test(criteria) &&
+      /종가가\s*최근\s*15일\s*종가\s*중\s*최고가/.test(criteria)) {
+    result.rules = { rate5: Number(short[1]), rate15: Number(condition[1]), highWindow: 15, allMustFail: true };
+  }
   if (base && condition) {
     const baseMonthDay = pad(base[1]) + "-" + pad(base[2]);
     const baseYear = Number(date.slice(0, 4)) - Number(baseMonthDay > date.slice(5));

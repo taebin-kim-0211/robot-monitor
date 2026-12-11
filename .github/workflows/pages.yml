@@ -48,10 +48,16 @@ jobs:
             node scripts/apply-site-overrides.mjs
             node scripts/verify-site.mjs dist --public
           fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install KRX trading calendar
+        run: python -m pip install exchange-calendars==4.13.4
       - name: Build independent robot stock universe
         run: node scripts/build-robot-site.mjs
       - name: Check shared market-warning rules and robot feed
         run: |
+          node --test test/warning-release.test.mjs
           node --test test/robot-subsectors.test.mjs
           node --test test/robot-turnover.test.mjs test/robot-event-ratings.test.mjs test/robot-actuator-detail.test.mjs test/robot-scores.test.mjs test/robot-score-client.test.mjs test/robot-score-auth.test.mjs
           node --test test/robot-quote-motion.test.mjs test/market-warnings.test.mjs test/warning-board.test.mjs test/kiwoom-client.test.mjs test/kiwoom-live.test.mjs test/robot-alert-feed.test.mjs test/robot-history.test.mjs test/robot-global.test.mjs test/robot-news.test.mjs test/naver-news.test.mjs test/public-live.test.mjs test/robot-telegram.test.mjs

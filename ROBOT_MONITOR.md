@@ -45,7 +45,14 @@ The robot news briefing follows the reference site's 24-hour wire, curated major
 
 The existing Lightsail service reads `loadServiceUniverse()` and serves both sites through the same public quote endpoint. After a membership change, update the server's manifest and restart `cybersecurity-quotes`. The expanded service has 161 unique securities, including all 54 domestic robot members and TSLA/AGLT; duplicate securities share subscriptions.
 
-## Requested next phase
+## 2026-12-11 supply hypothesis and warning release reviews
+
+- Korea PIM is shown under Boston Dynamics / Atlas shoulder joint parts with `outlook` evidence. The user inferred the relationship after an IR call; IR did not confirm the customer or supply. The call date, commercial stage and detailed part specification remain unknown. Preserve this distinction in future edits.
+- The robot Pages build independently retrieves current designation documents and KRX daily closes to supplement the live warning feed's missing release details. `scripts/lib/robot-release-reviews.mjs` uses the XKRX calendar; the existing three-hour Pages schedule refreshes this supplement. Live designation status and timestamps remain authoritative.
+- `public/lib/warning-release.js` merges details only for matching level, announcement and effective dates. It rolls review dates forward, excludes known zero-volume suspension days, and computes strict 5-session, 15-session and prior-14-session-high bounds. All three bounds must be satisfied; unclosed future reference prices remain pending. Stale inputs and missing trading records cannot produce a complete release price. Displayed release dates are conditional, with links to the designation documents.
+- This update does not require an AWS service restart or expose new private data. UI and detail dialogs use the shared calculation, while the existing quote/short-heat transport remains in use.
+
+## Remaining next phase
 
 - Customer grouping, including Samsung, Hyundai/Boston Dynamics, and Tesla; distinguish confirmed supply from research hypotheses.
 - Target market cap next to the score and upside computed as `target / current market cap - 1`.

@@ -92,8 +92,11 @@ assert.ok(readFileSync(new URL('../dist/robot/robot-quote-motion.css',import.met
 const evidenceJs=readFileSync(new URL('../dist/robot/lib/robot-evidence.js',import.meta.url),'utf8');
 assert.ok(evidenceJs.includes('IR 소통')&&evidenceJs.includes('renderEvidenceLegend'));
 const atlas=makers.find(m=>m.id==='boston-dynamics');
-assert.equal(atlas.supplyGroups.length,8);
-assert.equal(new Set(atlas.supplyGroups.flatMap(g=>g.suppliers.map(s=>s.companyId))).size,14);
+assert.equal(atlas.supplyGroups.length,9);
+assert.equal(new Set(atlas.supplyGroups.flatMap(g=>g.suppliers.map(s=>s.companyId))).size,15);
+const koreapim=atlas.supplyGroups.find(g=>g.id==='shoulder').suppliers.find(s=>s.companyId==='korea-pim');
+assert.equal(koreapim.evidence,'outlook');
+assert.ok(koreapim.status.includes('IR 미확인'));
 const neooto=atlas.supplyGroups.find(g=>g.id==='reducers').suppliers.find(s=>s.companyId==='neooto');
 assert.equal(neooto.evidence,'outlook','BD participation must remain an unconfirmed outlook');
 assert.deepEqual(neooto.components,['reducer'],'Gear supply must not imply a complete actuator contract');

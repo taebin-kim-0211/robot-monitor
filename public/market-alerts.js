@@ -1,5 +1,5 @@
 import { esc, fmtKst, fmtPct, fmtPrice, loadJson, initTheme } from "./common.js";
-import { bindMarketWarnings, showMarketWarnings, updateMarketWarningPrices, validOfficial } from "./lib/market-warnings.js";
+import { bindMarketWarnings, showMarketWarnings, updateMarketWarningPrices, validOfficial, releasePriceSummary } from "./lib/market-warnings.js";
 import { marketWarningBoard } from "./lib/warning-board.js";
 import { startQuoteFeed } from "./lib/quote-feed.js";
 
@@ -9,7 +9,7 @@ const priceLabels = { hit: "투경 예고 가격 도달", near: "투경 예고 �
 const viewCopy = {
   overview: "지정 종목과 투자경고 예고 가격 도달·근접 종목을 함께 표시합니다. 근접은 기준가까지 5% 이내입니다. 가격 조건만으로 투자경고 지정이 확정되지는 않습니다. 별표는 조건부 해제일입니다.",
   risk: "투경 위험 점검: 공시된 지정예고·지정 예정과 급등 예고 가격 도달·근접(5% 이내) 종목입니다. 가격 조건 외 시장지수·최고가·계좌 등 추가 요건은 상세에서 확인하세요. 실제 지정은 KRX 공시가 기준입니다.",
-  active: "* 표시는 요건 충족 시 해제 가능일입니다.",
+  active: "재판단일 종가로 5거래일·15거래일 상승률과 최근 최고가 조건을 모두 확인합니다. *는 조건부 해제 가능일입니다.",
   watch: "공시된 지정 예정과 예고 가격을 충족한 종목부터 표시합니다. 근접은 예고 가격 기준까지 5% 이내입니다. 지정 여부는 추가 요건과 KRX 공시로 확인합니다.",
   waiting: "공식 지정 여부를 확인 중인 종목입니다.",
 };
@@ -41,10 +41,11 @@ function overviewRow({ stock, first, upcoming, schedule, proximity, officialClos
   const candidate = !first && proximity?.rule;
   const { close, date: closeDate, dayChange } = candidate
     ? {close:proximity.quote, date:proximity.basis, dayChange:null} : officialClose || {};
-  const review = schedule?.fields.find(field => field.label === "최초 해제 판단일");
+  const review = schedule?.fields.find(field => field.label === "재판단일") || schedule?.fields.find(field => field.label === "최초 해제 판단일");
   const release = schedule?.fields.find(field => ["확정 해제일", "해제 가능일", "해제일"].includes(field.label));
-  const limit = review && release?.label === "해제 가능일" ? first.releaseReview?.threshold15 : null;
-  const threshold = limit?.price ?? candidate?.cutoffPrice;
+  const conditions = first?.releaseReview;
+  const summary = first && ['warning','danger'].includes(first.level) ? releasePriceSummary(conditions) : null;
+  const threshold = conditions?.complete ? conditions.priceLimit : candidate?.cutoffPrice;
   const gap = threshold > 0 && close > 0 ? (threshold / close - 1) * 100 : null;
   const current = first ? status(levels[first.level], first.level)
     : upcoming ? status(`${levels[upcoming.level].slice(2)} 예정`, "planned") : status(priceLabels[proximity?.state] || "가격 자료 대기", proximity?.state || "unknown");
@@ -53,8 +54,7 @@ function overviewRow({ stock, first, upcoming, schedule, proximity, officialClos
     : time(review?.date);
   const releaseDate = release?.date ? `${time(release.date)}${release.label === "해제 가능일" ? "<sup>*</sup>" : ""}`
     : release?.text ? esc(release.text) : first?.level === "attention" ? "1거래일" : "—";
-  const priceTitle = limit ? `15거래일 기준 ${limit.baseDate} 종가 ${won(limit.baseClose)}, 상승 기준 +${limit.rate}%`
-    : candidate?.text || "";
+  const priceTitle = summary ? summary.parts.join(' / ') : candidate?.text || "";
   const reason = first?.reason || (upcoming ? `${upcoming.effective} ${levels[upcoming.level]} 지정 예정`
     : candidate ? `${proximity.intraday ? "장중 " : ""}${priceLabels[proximity.state]}. 실제 지정은 KRX 공시 확인.` : "");
   return `<tr data-stock="${esc(stock.id)}">
@@ -62,9 +62,9 @@ function overviewRow({ stock, first, upcoming, schedule, proximity, officialClos
     <td class="alerts-num" title="${esc(closeDate || "")}">${won(close)}</td>
     ${percentCell(dayChange, "change")}
     <td title="${esc(reason)}">${current}</td>
-    <td>${reviewDate}</td>
+    <td>${reviewDate}${conditions?.rolled ? meta('최초 ' + conditions.date.slice(5).replace('-', '/') + ' → 순연') : review?.date ? meta('최초 판단') : ''}</td>
     <td>${releaseDate}</td>
-    <td class="alerts-num" title="${esc(priceTitle)}">${Number.isFinite(threshold) ? threshold.toLocaleString("ko-KR", { maximumFractionDigits: 2 }) : "—"}${candidate ? ' <small class="alerts-basis">예고</small>' : ""}</td>
+    <td class="alerts-num alerts-release-price" title="${esc(priceTitle)}">${summary ? `<strong>${esc(summary.label)}</strong>${summary.partial ? meta('부분 기준 · 나머지 조건 대기') : ''}<details><summary>조건 보기</summary>${summary.parts.map(meta).join('')}${meta(conditions?.reviewDate ? conditions.reviewDate + ' 판단 기준' : '')}</details>` : Number.isFinite(threshold) ? threshold.toLocaleString("ko-KR", { maximumFractionDigits: 2 }) : "—"}${candidate ? ' <small class="alerts-basis">예고</small>' : ""}</td>
     ${percentCell(gap, "gap")}
   </tr>`;
 }
@@ -93,8 +93,8 @@ function waitingRow({ stock, upcoming, recheck }) {
 const dateCol = label => `<th scope="col" class="alerts-desktop">${label}</th>`;
 const overviewColumns = "<colgroup>" + "<col>".repeat(8) + "</colgroup>";
 const overviewHeader = [
-  ["비교 가격", true], ["전일비", true], ["현재 상태"], ["최초 해제 판단일"], ["해제일"],
-  ["가격 기준", true], ["기준까지", true],
+  ["비교 가격", true], ["전일비", true], ["현재 상태"], ["해제 재판단일"], ["해제 가능일"],
+  ["해제 종가 조건 / 예고가", true], ["기준까지", true],
 ].map(([label, numeric]) => `<th scope="col"${numeric ? ' class="alerts-num"' : ""}>${label}</th>`).join("");
 const tables = {
   overview: { row: overviewRow, header: overviewHeader },
@@ -130,7 +130,7 @@ function render() {
   const label = { risk: "투자경고 지정 위험 점검 종목", overview: "주요 경보 종목과 해제 일정", active: "현재 지정 종목과 해제 일정", watch: "미지정 종목의 급등 가격 기준", waiting: "공시 확인 중인 종목" }[view];
   const markup = rows.length ? `<table class="alerts-table${concise ? " alerts-table-overview" : ""}" aria-label="${label}">${concise ? overviewColumns : ""}
     <thead><tr><th scope="col">종목</th>${header}</tr></thead><tbody>${rows.map(row).join("")}</tbody></table>
-    ${concise ? '<p class="alerts-price-note">가격 기준은 공시에 명시된 15거래일 해제 조건값입니다. 해제에는 다른 조건도 적용됩니다. 예고 기준가는 별도로 표시합니다.</p>' : ""}` :
+    ${concise ? '<p class="alerts-price-note">해제 종가는 5거래일·15거래일 상승률 기준과 최근 최고 종가보다 모두 낮아야 합니다(같은 가격 제외). 부분 기준은 최종 해제가가 아닙니다. 기준일 종가 확정 후 갱신하며, 거래정지 시 날짜가 변경될 수 있습니다. 최종 해제는 KRX 공시로 확인합니다.</p>' : ""}` :
     `<p class="alerts-empty">${query ? "검색 결과가 없습니다." : emptyCopy[view]}</p>`;
   if (markup === lastMarkup) return;
   const focused = document.activeElement?.dataset.alertsStock;
@@ -177,7 +177,7 @@ function updateQuotes(payload) {
 async function refreshWarnings() {
   if (document.hidden) return;
   const next = await loadJson("data/market-warnings.json").catch(() => null);
-  const changed = next?.checkedAt && next.checkedAt > (warnings?.checkedAt || "");
+  const changed = next?.checkedAt && next.checkedAt >= (warnings?.checkedAt || "");
   if (changed) warnings = next;
   render();
   const stock = $("#market-warning-dialog").open ? dialogStock() : null;
