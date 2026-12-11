@@ -16,13 +16,16 @@ export function robotNewsCategory(title){
 export function isRobotNews(item){return Boolean(item?.title&&/^https?:\/\//i.test(item.url)&&Number.isFinite(robotPublishedAt(item))&&/(로봇|로보틱스|휴머노이드|액추에이터|자율주행|로보택시|robot|humanoid|optimus|physical ai)/i.test(item.title));}
 export function mergeRobotNews(items,now=Date.now()){
   const seen=new Set(),urls=new Set(),ids=new Set();
-  return items.filter(item=>{
+  const unique=items.filter(item=>{
     if(!isRobotNews(item)||robotPublishedAt(item)>now+60000||robotPublishedAt(item)<now-180*ROBOT_NEWS_DAY)return false;
     const keys=[robotTitleKey(item.title),...item.titleKeys||[]],url=robotArticleKey(item.url);
     const duplicate=keys.some(key=>seen.has(key))||(url&&urls.has(url))||(item.id&&ids.has(item.id));
     for(const key of keys)seen.add(key);if(url)urls.add(url);if(item.id)ids.add(item.id);
     return !duplicate;
-  }).sort((a,b)=>robotPublishedAt(b)-robotPublishedAt(a)).slice(0,800);
+  }).sort((a,b)=>robotPublishedAt(b)-robotPublishedAt(a));
+  const curated=unique.filter(item=>item.curated).slice(0,800);
+  return [...curated,...unique.filter(item=>!item.curated).slice(0,800-curated.length)]
+    .sort((a,b)=>robotPublishedAt(b)-robotPublishedAt(a));
 }
 export function activeRobotNewsAlerts(items,now=Date.now()){
   const seen=new Set();

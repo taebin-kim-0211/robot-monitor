@@ -1,0 +1,64 @@
+{
+  "notices": [
+    {
+      "code": "129920",
+      "level": "warning",
+      "effective": "2026-12-01",
+      "announced": "2026-11-30",
+      "checkedAt": "2026-12-11T04:57:48.166Z",
+      "review": {
+        "date": "2026-12-14",
+        "source": "https://kind.krx.co.kr/external/2026/11/30/000914/20261130001970/70804.htm",
+        "nextSession": true,
+        "rules": {
+          "rate5": 60,
+          "rate15": 100,
+          "highWindow": 15,
+          "allMustFail": true
+        },
+        "thresholdBaseDate": "2026-11-23",
+        "thresholdRate": 100
+      }
+    },
+    {
+      "code": "471800",
+      "level": "warning",
+      "effective": "2026-12-10",
+      "announced": "2026-12-09",
+      "checkedAt": "2026-12-11T04:57:48.166Z",
+      "review": {
+        "date": "2026-12-23",
+        "source": "https://kind.krx.co.kr/external/2026/12/09/000571/20261209001895/70804.htm",
+        "nextSession": true,
+        "rules": {
+          "rate5": 60,
+          "rate15": 100,
+          "highWindow": 15,
+          "allMustFail": true
+        },
+        "thresholdBaseDate": "2026-12-02",
+        "thresholdRate": 100
+      }
+    },
+    {
+      "code": "090710",
+      "level": "warning",
+      "effective": "2026-11-26",
+      "announced": "2026-11-25",
+      "checkedAt": "2026-12-11T04:57:48.166Z",
+      "review": {
+        "date": "2026-12-09",
+        "source": "https://kind.krx.co.kr/external/2026/11/25/000607/20261125001684/70804.htm",
+        "nextSession": true,
+        "rules": {
+          "rate5": 60,
+          "rate15": 100,
+          "highWindow": 15,
+          "allMustFail": true
+        },
+        "thresholdBaseDate": "2026-11-18",
+        "thresholdRate": 100
+      }
+    }
+  ]
+}

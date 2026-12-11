@@ -5,6 +5,14 @@ import {activeRobotNewsAlerts,robotPublishedAt,mergeRobotNews} from '../public/l
 import {createQuoteRelay} from '../src/public-relay.mjs';
 const start=Date.parse('2026-12-09T12:00:00Z');
 const entry=(title,date=new Date(start).toISOString(),link='https://example.com/'+encodeURIComponent(title))=>({title,date,link,source:'공식 발표'});
+test('the 800-item limit retains curated stories within the normal age window',()=>{
+ const curated={id:'curated',title:'로봇 주요 뉴스',date:'2026-12-03',url:'https://example.com/curated',curated:true};
+ const wire=Array.from({length:810},(_,i)=>({id:String(i),title:'로봇 뉴스 '+i,date:'2026-12-09',url:'https://example.com/'+i}));
+ const merged=mergeRobotNews([...wire,curated],start);
+ assert.equal(merged.length,800);assert.equal(merged.filter(i=>i.curated).length,1);
+ assert.equal(merged.at(-1).id,'curated');
+ assert.equal(mergeRobotNews([curated],start+181*86400000).length,0);
+});
 test('first source scan establishes a baseline; new titles alert once even after URL changes or restarts',async()=>{
  let rows=[entry('로봇 첫 기사')];const fetchFeed=async()=>rows;
  const first=await collectRobotNews(null,{now:start,fetchFeed});assert.equal(first.items.length,1);assert.equal(first.alerts.length,0);

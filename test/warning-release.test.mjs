@@ -58,6 +58,16 @@ test('future reference closes and missing histories never produce a complete rel
   details.history = details.history.filter(r=>r.date!==sessions[19]);
   assert.equal(rollingReleaseReview(details,now).reviewDate,undefined);
 });
+test('a failed completed review advances to the next session, but a successful review waits for the release notice', () => {
+  const details=fixture(), target=sessions[30], now=Date.parse(target+'T16:00:00+09:00');
+  details.cutoff=target; details.history.push({date:target,close:10000,volume:100});
+  const next=rollingReleaseReview(details,now);
+  assert.equal(next.reviewDate,sessions[31]);
+  assert.equal(next.previousReview.date,target);
+  details.history.at(-1).close=9990;
+  assert.equal(rollingReleaseReview(details,now).reviewDate,target);
+  assert.equal(rollingReleaseReview(details,now).conditionsMet,true);
+});
 test('a verified suspension shifts the first review and stale calendar inputs are suppressed', () => {
   const details = fixture(26), now = clock(sessions[26]);
   details.history.find(r=>r.date===sessions[20]).volume=0;

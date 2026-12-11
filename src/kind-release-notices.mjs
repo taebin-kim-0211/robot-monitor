@@ -47,8 +47,13 @@ export function parseReleaseReview(html, notice, source) {
 }
 
 async function kindText(request, url, options = {}) {
-  const response = await request(url, { ...options, signal: AbortSignal.timeout(6500),
+  let response = await request(url, { ...options, signal: AbortSignal.timeout(6500),
     headers: { Referer: search + "?method=searchDisclosureByCorpMain", "X-Requested-With": "XMLHttpRequest" } });
+  if (!response.ok && options.body instanceof URLSearchParams) {
+    const getUrl = new URL(url); getUrl.search = options.body.toString();
+    response = await request(getUrl, { signal: AbortSignal.timeout(6500),
+      headers: { Referer: search + "?method=searchDisclosureByCorpMain" } });
+  }
   if (!response.ok) throw new Error(`KIND HTTP ${response.status}`);
   return response.text();
 }
@@ -95,8 +100,11 @@ export async function addReleaseReviews(official, stocks, today, request = fetch
     }
   }
   await mapLimit([...eligible], 3, async ([row, stock]) => {
-    const review = await findReleaseReview(request, stock, row, today);
-    if (review) row.releaseReview = review;
+    try {
+      const review = await findReleaseReview(request, stock, row, today);
+      row.releaseReviewStatus = review ? 'verified' : 'unresolved';
+      if (review) row.releaseReview = review;
+    } catch { row.releaseReviewStatus = 'unavailable'; }
   });
   return [...eligible.keys()].filter(row => row.releaseReview).length;
 }

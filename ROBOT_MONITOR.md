@@ -51,6 +51,8 @@ The existing Lightsail service reads `loadServiceUniverse()` and serves both sit
 - The robot Pages build independently retrieves current designation documents and KRX daily closes to supplement the live warning feed's missing release details. `scripts/lib/robot-release-reviews.mjs` uses the XKRX calendar; the existing three-hour Pages schedule refreshes this supplement. Live designation status and timestamps remain authoritative.
 - `public/lib/warning-release.js` merges details only for matching level, announcement and effective dates. It rolls review dates forward, excludes known zero-volume suspension days, and computes strict 5-session, 15-session and prior-14-session-high bounds. All three bounds must be satisfied; unclosed future reference prices remain pending. Stale inputs and missing trading records cannot produce a complete release price. Displayed release dates are conditional, with links to the designation documents.
 - This update does not require an AWS service restart or expose new private data. UI and detail dialogs use the shared calculation, while the existing quote/short-heat transport remains in use.
+- If the build environment cannot reach KIND, the dated, directly verified documents in `data/robot-release-notices.json` supplement the matching live designation only. The UI identifies the archived source date and pending amendment check. An unresolved correction never falls back to an older document. Historical prices still refresh independently and keep their own cutoff.
+- The 800-item news limit reserves space for curated articles within the existing 180-day window, so busy news days do not remove the curated section or block publishing.
 
 ## Remaining next phase
 

@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 import { addReleaseReviews } from '../../src/kind-release-notices.mjs';
 import { fetchKrxDailyCloses } from '../../src/krx-daily-closes.mjs';
 import { addDays, marketDay } from '../../src/market-warnings.mjs';
 import { mapLimit } from '../../src/naver.mjs';
-import { mergeReleaseDetails } from '../../public/lib/warning-release.js';
+import { mergeReleaseDetails, sameDesignation } from '../../public/lib/warning-release.js';
 
 export async function enrichRobotReleaseReviews(feed, stocks, now = Date.now(), request = fetch) {
   if (!feed?.stocks) return feed;
@@ -18,6 +19,16 @@ export async function enrichRobotReleaseReviews(feed, stocks, now = Date.now(), 
     }
   }
   await addReleaseReviews(notices, selected, today, request);
+  console.log('KIND release lookup: ' + [...notices.warning.rows,...notices.danger.rows].map(n => n.code + ':' + n.releaseReviewStatus).join(', '));
+  const archive = JSON.parse(await readFile(new URL('../../data/robot-release-notices.json', import.meta.url), 'utf8'));
+  for (const notice of [...notices.warning.rows, ...notices.danger.rows]) {
+    if (notice.releaseReviewStatus !== 'unavailable') continue;
+    const saved = archive.notices.find(n => n.code.slice(0,5) === notice.code.slice(0,5) && sameDesignation(notice,n));
+    if (saved) {
+      notice.releaseReview = saved.review;
+      notice.archivedNoticeAt = saved.checkedAt;
+    }
+  }
   const script = "import exchange_calendars as x,json,sys\nprint(json.dumps(x.get_calendar('XKRX').sessions_in_range(sys.argv[1],sys.argv[2]).strftime('%Y-%m-%d').tolist()))";
   const sessions = JSON.parse(execFileSync(process.env.ROBOT_PYTHON || (process.platform === 'win32' ? 'python' : 'python3'),
     ['-c', script, addDays(today, -120), addDays(today, 60)], { encoding: 'utf8' }));
@@ -30,7 +41,8 @@ export async function enrichRobotReleaseReviews(feed, stocks, now = Date.now(), 
     if (!matches.length) return;
     const history = await fetchKrxDailyCloses(stock.code, request);
     row.releaseDetails = matches.map(notice => ({ notice: { level: notice.level, effective: notice.effective, announced: notice.announced },
-      review: notice.releaseReview, history: history.filter(r => r.date <= cutoff), sessions, cutoff, checkedAt }));
+      review: notice.releaseReview, archivedNoticeAt: notice.archivedNoticeAt || null,
+      history: history.filter(r => r.date <= cutoff), sessions, cutoff, checkedAt }));
   });
   console.log('Robot release details: ' + selected.filter(s => result.stocks[s.id].releaseDetails).length + '/' + selected.length);
   if (results.some(r => r.error)) console.warn('Some release price histories unavailable; no estimated prices substituted.');

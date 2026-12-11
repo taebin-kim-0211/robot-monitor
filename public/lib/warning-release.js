@@ -6,10 +6,11 @@ const sourceOK = url => /^https:\/\/kind\.krx\.co\.kr\/external\//.test(url || '
 export const sameDesignation = (a, b) => a && b && a.level === b.level &&
   a.effective === b.effective && a.announced === b.announced && !a.released && !b.released;
 
-export function rollingReleaseReview(details, now = Date.now()) {
+export function rollingReleaseReview(details, now = Date.now(), afterCompletedReview = false) {
   const { review, notice, history = [], sessions = [], cutoff, checkedAt } = details || {};
   if (!review?.date || !sourceOK(review.source)) return null;
-  const result = { date: review.date, source: review.source, checkedAt, cutoff };
+  const result = { date: review.date, source: review.source, checkedAt, cutoff,
+    archivedNoticeAt: details.archivedNoticeAt || null };
   const today = day(now);
   if (now - Date.parse(checkedAt) > 36 * 3600000 || !Number.isFinite(Date.parse(checkedAt))) {
     return { ...result, pending: '해제 조건 자료 갱신 대기' };
@@ -23,7 +24,7 @@ export function rollingReleaseReview(details, now = Date.now()) {
     return { ...result, pending: '거래일·거래정지 여부 확인 대기' };
   }
   const earliest = [review.date, afterDesignation[9]].filter(Boolean).sort().at(-1);
-  const target = calendar.find(d => d >= earliest && d >= today);
+  const target = calendar.find(d => d >= earliest && (afterCompletedReview ? d > today : d >= today));
   if (!target) return { ...result, pending: '다음 거래일 확인 대기' };
   result.reviewDate = target;
   result.rolled = target > review.date;
@@ -45,6 +46,10 @@ export function rollingReleaseReview(details, now = Date.now()) {
   result.priceLimit = limits.length ? Math.min(...limits) : null;
   result.close = prices.get(target)?.close ?? null;
   result.conditionsMet = result.complete && positive(result.close) ? result.close < result.priceLimit : null;
+  if (!afterCompletedReview && target === today && result.conditionsMet === false &&
+      new Date(now + 9 * 3600000).toISOString().slice(11, 16) >= '15:40') {
+    return { ...rollingReleaseReview(details, now, true), previousReview: { date: target, close: result.close, met: false } };
+  }
   return result;
 }
 

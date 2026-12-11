@@ -468,6 +468,7 @@ export function releasePriceSummary(review) {
     return `${n}거래일: ${money(t?.price)}${t?.baseDate ? ' (' + t.baseDate.slice(5).replace('-', '/') + ' 종가 기준)' : ''}`;
   });
   parts.push(`최근 15일 최고가 제외: ${money(review.high14)}`);
+  if (review.archivedNoticeAt) parts.push(`보관 공시 사용 · 원문 확인 ${review.archivedNoticeAt.slice(0,10)} · 최신 정정 여부 확인 대기`);
   return { label: Number.isFinite(review.priceLimit) ? money(review.priceLimit) : '기준 종가 확정 대기',
     partial: !review.complete, parts };
 }
