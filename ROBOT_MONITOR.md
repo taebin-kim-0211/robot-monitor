@@ -2,30 +2,30 @@
 
 Public path: `https://taebin-kim-0211.github.io/robot-monitor/robot/`
 
-## Subsector classification and indices (2026-12-10)
+## Subsector classification and indices (2026-12-11)
 
-`data/robot-subsectors.json` is the user-approved primary classification: 8 finished robot manufacturers (including Zeus), 5 logistics/process automation, 6 service/control (including Hyundai AutoEver, Samsung SDS and LG CNS), 9 drive components, 7 sensing/vision (including DKT and BH), and 6 structures/machining/materials. The remaining 13 domestic names retain separate reference/review groups. Every domestic name occurs once; overseas names stay separate. Industry/humanoid value chains remain overlapping secondary research tags.
+`data/robot-subsectors.json` is the user-approved primary classification: 8 finished robot manufacturers (including Zeus), 5 logistics/process automation, 6 service/control (including Hyundai AutoEver, Samsung SDS and LG CNS), 11 drive components, 10 sensing/vision (including DKT and BH), and 6 structures/machining/materials. The remaining 16 domestic names retain separate reference/review groups. Every domestic name occurs once; overseas names stay separate. Industry/humanoid value chains remain overlapping secondary research tags.
 
-The stock page supports all-stocks and grouped views, single-subsector filters, colored sector title bands with divider rules, market-cap/turnover subtotals and links to `subsectors.html`. The subsector page presents six chart cards in two columns (one on narrow screens). Every card pairs a daily equal-weight index line with a historical-cap line and actual-turnover bars on separately labeled axes. The six index plots share a vertical scale and optional KOSPI/KOSDAQ references. Date ranges and turnover amount/prior-20-session ratio apply to all cards together. The domestic all-54 cap/turnover chart, optional overlaid index comparison and period-return summary remain available below. Data come from the existing adjusted daily prices and Daum actual turnover collector; no price-times-volume turnover estimate is introduced.
+The stock page supports all-stocks and grouped views, single-subsector filters, colored sector title bands with divider rules, market-cap/turnover subtotals and links to `subsectors.html`. The subsector page presents six chart cards in two columns (one on narrow screens). Every card pairs a daily equal-weight index line with a historical-cap line and actual-turnover bars on separately labeled axes. The six index plots share a vertical scale and optional KOSPI/KOSDAQ references. Date ranges and turnover amount/prior-20-session ratio apply to all cards together. The page starts with an Overview of all six subsector indices, normalized to 0% on the selected start date. A comparison picker adds/removes sectors, all-domestic and market benchmarks; the highest three complete comparable subsector returns are emphasized, with a top-three-only option. Benchmark/total series are excluded from ranking. Individual cards, the domestic all-62 cap/turnover chart and period-return summary follow below. Data come from the existing adjusted daily prices and Daum actual turnover collector; no price-times-volume turnover estimate is introduced.
 
 Historical cap follows the existing monitor's current-cap / current-price × adjusted historical-close method. These are explicitly labeled estimates; past share-count changes are not available. The dataset includes per-group `caps` and `capCounts` aligned to the index calendar. Pre-listing names are excluded and missing trading-day prices or current cap inputs make a group's sum unknown, never forward-filled or silently partial. This cap information does not change the daily equal-weight index calculation.
 
-Each daily index return is the arithmetic mean of eligible constituent daily returns, chained geometrically (daily equal-weight rebalancing, price return, no dividends or costs). These are retrospective baskets using today's classification, not point-in-time index track records. First observed closes are bases; new members enter return calculations only once a preceding close exists on the common KRX calendar. A missing eligible price makes the day's index return unknown, rather than silently changing the denominator; cumulative comparisons crossing that gap are not reported. Turnover never carries forward and partial sums are labeled; charts and 20-day ratios require full turnover coverage. Only common KOSPI/KOSDAQ completed dates (excluding the current day before 15:40 KST) are included. Current intraday amounts remain available on the stock page.
+Each daily index return is the arithmetic mean of eligible constituent daily returns, chained geometrically (daily equal-weight rebalancing, price return, no dividends or costs). These are retrospective baskets using today's classification, not point-in-time index track records. First observed closes are bases; new members enter return calculations only once a preceding close exists on the common KRX calendar. A missing eligible price makes the day's index return unknown, rather than silently changing the denominator; cumulative comparisons crossing that gap are not reported. Turnover never carries forward and partial sums are labeled; charts and 20-day ratios require full turnover coverage. Only common KOSPI/KOSDAQ completed dates (excluding the current day before 20:10 KST) are included. Current intraday amounts remain available on the stock page.
 
 Source-of-truth classifications should only change following user instructions. Do not infer stages or confirmed customers from index membership. Before publishing, recheck the remote main head to avoid overwriting work from another conversation.
 
 ## Current scope
 
-- `data/robot-members.json` contains only the 54 unique domestic stocks requested on 2026-12-09. The duplicate Hanra Cast entry is stored once. Provider names and IDs are checked before every build.
+- `data/robot-members.json` contains 62 unique domestic stocks: the original 54 requested on 2026-12-09 plus eight listed supply-map companies added on 2026-12-11. The duplicate Hanra Cast entry is stored once. Provider names and IDs are checked before every build.
 - Original security and quantum datasets remain independent. The robot page reuses their display components with its own datasets and score storage key.
 - Current quotes, capitalization, turnover, period returns, quarterly financials, and market-cap weights use the robot membership. Capitalization means the whole listed company, not a valuation of its robotics division.
 - Historical price comparisons exclude companies without a price at the selected starting date. Starting capitalization weights use current implied shares and are approximate. Dividends are excluded.
-- `data/robot-overseas.json` adds only TSLA and AGLT. Quotes use their Reuters identifiers; display and shared-feed keys use their tickers. AGLT history starts with provider data on or after its 2026-11-05 operating-company listing, excluding the prior SPAC.
+- `data/robot-overseas.json` contains TSLA, AGLT, FANUC (6954), Unitree (688836), UBTECH (9880), and NVIDIA (NVDA). Quotes use their Reuters identifiers; display and shared-feed keys use their tickers. AGLT history starts with provider data on or after its 2026-11-05 operating-company listing, excluding the prior SPAC.
 - Historical capitalization from the security monitor is not reused. Robot history requests available daily prices from 1990 onwards, with a current-share × adjusted-price estimate and fixed current FX for foreign caps. Listing boundaries and the AGLT merger boundary are respected. This is an estimate, not point-in-time share-count or FX reconstruction.
 - Domestic/foreign KPI cards and relative returns are separate. The common chart stops at the latest date with benchmark closes in both markets. Start-period missing stocks are excluded with coverage counts.
 - Market composition supports domestic/foreign selection, date picking, 1/3/6 months, 1/2/3/5 years and the full collected period.
 - Robot news merges three robot RSS feeds, curated source links and the previously published archive during each existing Pages build (scheduled every three hours). Failed source fetches retain dated archive entries. Events are sourced editorial records in `data/robot-content.json`, with confirmed dates distinguished from company targets.
-- Navigation includes autonomy, market warnings, robot news, historical caps, events, industrial/humanoid value chains and an intentionally empty manufacturer grouping. Classification is a research view, not a confirmed supplier map. The original `/quantum.html` outside `/robot/` is unchanged; `/robot/quantum.html` redirects to autonomy.
+- Navigation includes autonomy, market warnings, robot news, historical caps, events, industrial/humanoid value chains and manufacturer supply maps. Classification is a research view, not a confirmed supplier map. The original `/quantum.html` outside `/robot/` is unchanged; `/robot/quantum.html` redirects to autonomy.
 
 ## Market warnings
 
@@ -43,7 +43,7 @@ The robot news briefing follows the reference site's 24-hour wire, curated major
 
 `scripts/build-robot-site.mjs` runs in the existing Pages workflow after the original site's checks. `scripts/verify-robot-site.mjs` checks exact membership, positive current quotes, cap totals, 100% weights, and dataset isolation.
 
-The existing Lightsail service reads `loadServiceUniverse()` and serves both sites through the same public quote endpoint. After a membership change, update the server's manifest and restart `cybersecurity-quotes`. The expanded service has 161 unique securities, including all 54 domestic robot members and TSLA/AGLT; duplicate securities share subscriptions.
+The existing Lightsail service reads `loadServiceUniverse()` and serves both sites through the same public quote endpoint. After a membership change, update the server's manifest and restart `cybersecurity-quotes`. The expanded service has 172 unique securities, including all 62 domestic robot members and six overseas members; duplicate securities share subscriptions.
 
 ## 2026-12-11 supply hypothesis and warning release reviews
 
@@ -56,7 +56,7 @@ The existing Lightsail service reads `loadServiceUniverse()` and serves both sit
 
 ## Remaining next phase
 
-- Customer grouping, including Samsung, Hyundai/Boston Dynamics, and Tesla; distinguish confirmed supply from research hypotheses.
+- Maintain customer grouping evidence for Samsung, Hyundai/Boston Dynamics, Tesla and other OEMs; distinguish confirmed supply from research hypotheses.
 - Target market cap next to the score and upside computed as `target / current market cap - 1`.
 - Rightmost note button opening each stock's note.
 - Separate robot coverage for annual forecasts, disclosures, treasury shares and short selling.
@@ -87,3 +87,12 @@ English headlines are translated into Korean before sending. The publisher and o
 
 `src/robot-headline-translations.mjs` sends only the public headline to Google's public translation endpoint. This is an unofficial endpoint with no availability guarantee; it does not use a paid Cloud Translation account or receive bot credentials or recipient IDs. Requests have an eight-second timeout. Invalid or unavailable Korean results remain queued and retry after five minutes instead of sending an English-only alert. The existing six-hour delivery expiry still applies. Translated titles persist in the private outbox through Telegram retries and restarts.
 
+
+## Supply-map listing coverage (2026-12-11)
+
+- User request: add the top Overview comparison and fill stock-dashboard omissions from existing supply maps. Preserve the existing six primary subsectors and daily arithmetic-mean return chaining.
+- Added Pixelplus (087600), IL (307180), MCNEX (097520) to sensing/vision; Woorim PTS (101170) and Elensys (264850) to drive. Samsung Electronics (005930) is a group reference; LG Energy Solution (373220) and Samsung SDI (006400) are business-expansion references. These large diversified names do not enter the six subsector indices. NVIDIA (NVDA) is overseas.
+- The primary baskets now contain 46 stocks; references contain 16. As before, historical charts reconstruct the current basket and are not point-in-time constituent histories. Domestic turnover remains strictly KRX+NXT, with missing totals explicitly unavailable.
+- Supply-map stockId links identify the exact listed company. BH EVS links only via parentStockId 090460; it is not a separately listed company. CTR stays distinct from CTR Mobility and has no stockId link. Never convert an outlook/IR entry into confirmed supply when adding dashboard coverage.
+- scripts/lib/robot-supply-coverage.mjs rejects uncovered linked suppliers or entries lacking a listing decision at build time. test/robot-overview.test.mjs covers ranking with negative/missing returns, period changes, membership coverage, and shared-feed uniqueness.
+- Updated the existing Lightsail data/robot-members.json and data/robot-overseas.json with verified commit hashes, backed up the prior files, and restarted the existing service. No credentials or recipient settings were changed.
