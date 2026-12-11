@@ -190,7 +190,8 @@ activity=activity.replace('current?.date > data.bars.at(-1).date ? [...data.bars
 activity=activity.replace(/과거 시총은 현재 시총과 현재가로 역산한 주식수[\s\S]*?표시합니다\./,'과거 시총은 현재 주식수에 네이버 수정종가를 적용한 추정치로, 당시 증자·감자 등 주식수 변동을 재현하지 않습니다. 상장 전 구간은 제외합니다. 과거 거래대금은 다음 금융 일별 KRX+NXT 통합 실거래대금을 합산합니다. 통합값 미제공 시 KRX로 대체하지 않으며, NXT 출범 전(2025-03-04 이전)은 KRX를 전체 금액으로 사용합니다. 당일은 실시간 누적 잠정값입니다. 자료가 없는 종목은 합계에서 제외하고 집계 종목 수를 표시합니다. 시총 구성에서 전체 수집 기간과 해외 로봇주도 볼 수 있습니다.');
 activity=activity.replaceAll('3년 시총 구성 보기','전체 시총 구성 보기');
 activity=activity.replace('"일별 거래대금"','"일별 통합 거래대금"');
-activity=activity.replace('const days = current ? [...data.bars.filter(p=>p.date<current.date), current] : data.bars;', 'const daily = current ? [...data.bars.filter(p=>p.date<current.date), current] : data.bars; const days = daily.map(p=>p.turnoverCount===p.listed?p:{...p,turnover:null});');
+activity=activity.replace('const days = current ? [...data.bars.filter(p=>p.date<current.date), current] : data.bars;', 'const daily = current ? [...data.bars.filter(p=>p.date<current.date), current] : data.bars; const days = daily.map(p=>p.live||p.turnoverCount===p.listed?p:{...p,turnover:null});');
+activity=activity.replace('`${point.turnoverCount}/${point.listed}종목 집계, 억원`','`부분합계 · ${point.turnoverCount}/${point.listed}종목, 억원`');
 await write('market-activity.js',activity);
 let composition=rename(await source('market-composition.js'));
 composition=composition.replace('[1, 2, 3, 4, 6].find','[1, 2, 3, 4, 6, 12, 24, 36, 60, 120].find').replace('?? 6;','?? 120;');
