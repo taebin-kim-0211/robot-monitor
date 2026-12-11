@@ -11,6 +11,16 @@ const articleLinkLabel='기사 보기';
 export function validTelegramConfig(value){
   return Boolean(value&&/^\d+:[A-Za-z0-9_-]{20,}$/.test(value.token)&&/^\d+$/.test(String(value.chatId))&&value.botUsername?.toLowerCase()===expectedBot&&Number.isFinite(Date.parse(value.enabledSince)));
 }
+export function telegramDestinations(config){
+  if(!validTelegramConfig(config))return [];
+  const channels=Array.isArray(config.channels)?config.channels:[];
+  const seen=new Set([String(config.chatId)]);
+  return [{...config,type:'private'},...channels.filter(channel=>{
+    const id=String(channel?.chatId);
+    if(channel?.type!=='channel'||!/^\-100[1-9]\d*$/.test(id)||!Number.isFinite(Date.parse(channel.enabledSince))||seen.has(id))return false;
+    seen.add(id);return true;
+  }).slice(0,10).map(channel=>({...config,chatId:String(channel.chatId),enabledSince:channel.enabledSince,type:'channel'}))];
+}
 export async function readTelegramConfig(path=join(homedir(),'.config/cybersecurity-monitor/credentials/telegram.json')){
   try{
     const info=await stat(path);
@@ -62,23 +72,36 @@ export class RobotTelegramNotifier {
         try{this.state=JSON.parse(await readFile(this.path,'utf8'));}catch(error){if(error.code!=='ENOENT'){this.log('Telegram delivery state needs review; sends paused.');return;}}
       }
       if(!this.state||this.state.identity!==identity)this.state={identity,sent:{},pending:{}};
-      this.state.sent=Object.fromEntries(Object.entries(this.state.sent).filter(([,at])=>at>now-7*86400000));
-      for(const [id,item] of Object.entries(this.state.pending))if(Date.parse(item.alert.detectedAt)<now-6*3600000){this.state.sent[id]=now;delete this.state.pending[id];}
+      this.state.channels??={};
+      const translations=new Map();
+      for(const destination of telegramDestinations(config)){
+        const key=createHash('sha256').update(config.botUsername+':'+destination.chatId).digest('hex');
+        const state=destination.type==='private'?this.state:(this.state.channels[key]??={identity:key,sent:{},pending:{}});
+        await this.deliver(destination,state,news,now,translations);
+      }
+    }catch{this.log('Telegram news delivery unavailable; private configuration was not printed.');}
+    finally{this.running=false;}
+  }
+  async deliver(config,state,news,now,translations){
+      state.sent=Object.fromEntries(Object.entries(state.sent).filter(([,at])=>at>now-7*86400000));
+      for(const [id,item] of Object.entries(state.pending))if(Date.parse(item.alert.detectedAt)<now-6*3600000){state.sent[id]=now;delete state.pending[id];}
       for(const alert of activeRobotNewsAlerts(news?.alerts,now)){
-        if(Date.parse(alert.detectedAt)<Date.parse(config.enabledSince)||this.state.sent[alert.id]||this.state.pending[alert.id])continue;
-        this.state.pending[alert.id]={alert,state:'ready',next:now};
+        if(Date.parse(alert.detectedAt)<Date.parse(config.enabledSince)||state.sent[alert.id]||state.pending[alert.id])continue;
+        state.pending[alert.id]={alert,state:'ready',next:now};
       }
       await this.save();
-      if(this.state.nextAllowed>now)return;
+      if(state.nextAllowed>now)return;
       let delivered=0,attempted=0;
-      for(const [id,item] of Object.entries(this.state.pending).sort((a,b)=>Date.parse(a[1].alert.detectedAt)-Date.parse(b[1].alert.detectedAt))){
+      for(const [id,item] of Object.entries(state.pending).sort((a,b)=>Date.parse(a[1].alert.detectedAt)-Date.parse(b[1].alert.detectedAt))){
         if(attempted>=5)break;
         // A restart after an ambiguous send must not duplicate a possibly delivered message.
         if(item.state!=='ready'||item.next>this.clock())continue;
         attempted++;
         if(needsKoreanHeadline(item.alert.title)&&!validKoreanHeadline(item.alert.titleKo)){
           let korean=null;
-          try{korean=await this.translate(item.alert.title);}catch{}
+          const translationKey=item.alert.id+':'+item.alert.title;
+          if(translations.has(translationKey))korean=translations.get(translationKey);
+          else{try{korean=await this.translate(item.alert.title);}catch{}translations.set(translationKey,korean);}
           if(!validKoreanHeadline(korean)){
             item.next=this.clock()+300000;
             await this.save();
@@ -89,15 +112,13 @@ export class RobotTelegramNotifier {
         }
         item.state='sending';await this.save();
         const result=await sendTelegramNews(config,item.alert,{request:this.request});
-        if(result.status==='sent'){this.state.sent[id]=this.clock();delete this.state.pending[id];delivered++;}
-        else if(result.status==='retry'){item.state='ready';item.next=this.clock()+result.after*1000;this.state.nextAllowed=item.next;}
+        if(result.status==='sent'){state.sent[id]=this.clock();delete state.pending[id];delivered++;}
+        else if(result.status==='retry'){item.state='ready';item.next=this.clock()+result.after*1000;state.nextAllowed=item.next;}
         else {item.state='uncertain';this.log('Telegram delivery unconfirmed; held to avoid a duplicate.');}
         await this.save();
         if(result.status==='retry')break;
         await this.wait(1100);
       }
-      if(delivered)this.log(`Robot Telegram: ${delivered} new article(s) delivered.`);
-    }catch{this.log('Telegram news delivery unavailable; private configuration was not printed.');}
-    finally{this.running=false;}
+      if(delivered)this.log(`Robot Telegram ${config.type}: ${delivered} new article(s) delivered.`);
   }
 }

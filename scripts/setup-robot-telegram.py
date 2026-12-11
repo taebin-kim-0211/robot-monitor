@@ -26,7 +26,7 @@ def validate_token(value):
     return value
 
 def call_api(token, method, data=None):
-    if method not in {'getMe', 'getWebhookInfo', 'getUpdates', 'getChat', 'sendMessage'}:
+    if method not in {'getMe', 'getWebhookInfo', 'getUpdates', 'getChat', 'getChatMember', 'sendMessage'}:
         raise SetupError('Unsupported setup operation.')
     request = urllib.request.Request('https://api.telegram.org/bot' + token + '/' + method,
         data=json.dumps(data or {}).encode('utf-8'), headers={'Content-Type': 'application/json'})

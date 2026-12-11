@@ -68,7 +68,13 @@ No credentials belong in this repository. The existing server-side Kiwoom creden
 An optional send-only notifier targets the user's existing `@taebin_robot_space_bot` private chat. Run `python3 scripts/setup-robot-telegram.py` interactively on the server: token entry is hidden, `getMe` checks the exact bot, and a known private chat ID or a unique private-chat connection command identifies the recipient. Setup does not change webhooks, consume updates, or alter allowed update types. Existing webhooks/update receivers require a known private chat ID. The helper sends a connection check and writes only `~/.config/cybersecurity-monitor/credentials/telegram.json` with mode 0600. Never paste a token into chat, a browser URL, shell history, or source control.
 
 The running collector discovers configuration on its next one-minute cycle. Only alerts detected after activation enter the private persisted outbox in `ROBOT_ALERTS_DIR/telegram-delivery.json`. Successful deliveries remain deduplicated across restarts; rate-limit rejections retry after Telegram's requested delay. Pending messages expire after six hours. An ambiguous network result is held rather than resent, avoiding a possible duplicate at the cost of a potentially missed message. Private configuration and delivery state never enter the public quote/news endpoints. Removing or renaming the private configuration disables delivery on the next cycle.
-# Telegram headline language
+## Private chat plus private channel
+
+`scripts/add-robot-telegram-channel.py --channel-id=-100...` reads the existing server credential file, verifies the exact bot, checks that the destination is a private channel and that the bot can post, then sends a connection confirmation and atomically adds a channel target. It preserves the original private chat and activation date. It never changes Telegram webhooks, reads pending updates, or changes channel permissions. Repeating it does not resend the confirmation or reset activation time.
+
+`RobotTelegramNotifier` retains the original private outbox and adds independent, hashed per-channel outboxes inside the same private delivery-state file. Each destination starts at its own activation time; old alerts are not replayed to a newly added channel. Success, retry deadlines and ambiguous sends are tracked independently, so channel failures cannot stop the existing private destination. The same translated headline is reused when sending to both destinations. Deploy the updated notifier to the existing Lightsail service and restart `cybersecurity-quotes` once; later target configuration changes are loaded on the next collection cycle. Do not put actual chat IDs or tokens in this public repository.
+
+## Telegram headline language
 
 English headlines are translated into Korean before sending. The publisher and original article URL are retained. Korean headlines, including those with English company names, are sent unchanged.
 

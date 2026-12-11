@@ -1,13 +1,68 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,readFile} from 'node:fs/promises';
+import {mkdtemp,readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {RobotTelegramNotifier,sendTelegramNews,validTelegramConfig} from '../src/robot-telegram.mjs';
+import {RobotTelegramNotifier,sendTelegramNews,validTelegramConfig,telegramDestinations} from '../src/robot-telegram.mjs';
 import {needsKoreanHeadline,translateRobotHeadline,koreanNewsHeadline} from '../src/robot-headline-translations.mjs';
 const now=Date.parse('2026-12-09T14:00:00Z');
 const config={token:'12345:fake_abcdefghijklmnopqrstuvwxyz',chatId:'1234',botUsername:'taebin_robot_space_bot',enabledSince:new Date(now).toISOString()};
 const article=(id,time=now)=>({id,title:'로봇 양산 기사 '+id,source:'공식 발표',url:'https://example.com/'+id,date:new Date(time).toISOString(),detectedAt:new Date(time).toISOString(),region:'KR',category:'휴머노이드'});
+const channel={type:'channel',chatId:'-1009876543210',enabledSince:new Date(now).toISOString()};
+test('channel targets are validated and deduplicated without changing the private token or recipient',()=>{
+ const targets=telegramDestinations({...config,channels:[channel,{...channel},{...channel,chatId:'@wrong'},
+   {...channel,chatId:'-1001111111111',token:'must-not-override'}, {...channel,chatId:'-1002222222222',enabledSince:'bad'}]});
+ assert.deepEqual(targets.map(t=>t.chatId),['1234','-1009876543210','-1001111111111']);
+ assert.ok(targets.every(t=>t.token===config.token));
+ assert.equal(telegramDestinations({...config,channels:[{chatId:'bad'}]}).length,1);
+});
+test('new news goes to private and channel once each, including after restart',async()=>{
+ const directory=await mkdtemp(join(tmpdir(),'robot-telegram-fanout-')),sent=[];
+ const both={...config,channels:[channel]};
+ const options={directory,loadConfig:async()=>both,clock:()=>now+1000,wait:async()=>{},request:async(url,r)=>{
+   sent.push(JSON.parse(r.body));return {ok:true,json:async()=>({ok:true,result:{message_id:sent.length}})};
+ }};
+ await new RobotTelegramNotifier(options).update({alerts:[article('new')]});
+ await new RobotTelegramNotifier(options).update({alerts:[article('new')]});
+ assert.deepEqual(sent.map(r=>r.chat_id),['1234',channel.chatId]);
+ assert.equal(sent[0].text,sent[1].text);
+ const saved=await readFile(join(directory,'telegram-delivery.json'),'utf8');
+ assert.ok(!saved.includes(config.token)&&!saved.includes(channel.chatId));
+});
+test('channel activation migrates old private delivery state without replaying previous news',async()=>{
+ const directory=await mkdtemp(join(tmpdir(),'robot-telegram-migrate-')),sent=[];
+ const identity=createHash('sha256').update(config.botUsername+':'+config.chatId).digest('hex');
+ await writeFile(join(directory,'telegram-delivery.json'),JSON.stringify({identity,sent:{old:now-1000},pending:{}}));
+ const both={...config,enabledSince:new Date(now-60000).toISOString(),channels:[channel]};
+ await new RobotTelegramNotifier({directory,loadConfig:async()=>both,clock:()=>now+1000,wait:async()=>{},request:async(url,r)=>{
+   sent.push(JSON.parse(r.body));return {ok:true,json:async()=>({ok:true,result:{message_id:sent.length}})};
+ }}).update({alerts:[article('old',now-1000),article('new')]});
+ assert.equal(sent.length,2);assert.ok(sent.every(r=>r.entities[0].url.endsWith('/new')));
+});
+test('channel errors and ambiguous sends do not stop private delivery or resend successful copies',async()=>{
+ for(const failure of ['rejected','uncertain']){
+ const directory=await mkdtemp(join(tmpdir(),'robot-telegram-independent-')),sent=[];let time=now;
+ const options={directory,loadConfig:async()=>({...config,channels:[channel]}),clock:()=>time,wait:async()=>{},request:async(url,r)=>{
+   const body=JSON.parse(r.body);sent.push(body);
+   if(body.chat_id===channel.chatId){if(failure==='uncertain')throw Error('network');return {ok:false,json:async()=>({ok:false,error_code:403})};}
+   return {ok:true,json:async()=>({ok:true,result:{message_id:sent.length}})};
+ }};
+ await new RobotTelegramNotifier(options).update({alerts:[article('first')]});
+ time+=1000;
+ await new RobotTelegramNotifier(options).update({alerts:[article('first'),article('second',time)]});
+ assert.deepEqual(sent.filter(r=>r.chat_id==='1234').map(r=>r.entities[0].url),[article('first').url,article('second').url]);
+ assert.equal(sent.filter(r=>r.chat_id===channel.chatId&&r.entities[0].url===article('first').url).length,1);
+ }
+});
+test('one Korean translation is shared by simultaneous destinations',async()=>{
+ const directory=await mkdtemp(join(tmpdir(),'robot-telegram-shared-translation-')),sent=[];let translated=0;
+ await new RobotTelegramNotifier({directory,loadConfig:async()=>({...config,channels:[channel]}),clock:()=>now,wait:async()=>{},
+ translate:async()=>{translated++;return '로봇 생산 확대';},request:async(url,r)=>{
+   sent.push(JSON.parse(r.body));return {ok:true,json:async()=>({ok:true,result:{message_id:sent.length}})};
+ }}).update({alerts:[{...article('english'),title:'Robot production expands'}]});
+ assert.equal(translated,1);assert.equal(sent.length,2);assert.equal(sent[0].text,sent[1].text);
+});
 test('Telegram sends to the configured private destination only and does not use message parsing',async()=>{
  let body;
  const item={...article('a'),title:'🤖 로봇 <신제품> & 공급계약',url:'https://example.com/a?x=1&y=2'};
