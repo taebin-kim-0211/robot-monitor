@@ -58,7 +58,7 @@ export function createSubsectorData(config, stocks, histories, benchmarks, now) 
   const dates=completedDates(benchmarks,now);
   if(dates.length<2)throw Error('Not enough completed trading days');
   const byId=new Map(domestic.map(s=>[s.id,s]));
-  const groups=[...config.groups,{id:'all',label:'전체 국내 54종목',color:'#a3acba',reference:true,ids:domestic.map(s=>s.id)}]
+  const groups=[...config.groups,{id:'all',label:`전체 국내 ${domestic.length}종목`,color:'#a3acba',reference:true,ids:domestic.map(s=>s.id)}]
     .map(g=>({...g,stocks:g.ids.map(id=>({id,name:byId.get(id).name})),bars:aggregateDaily(g.ids,histories,dates),...capitalizationSeries(g.ids,histories,dates)}));
   return {version:1,generatedAt:new Date(now).toISOString(),membershipAsOf:config.asOf,dates,groups,
     capitalizationMethod:'현재 시총 × 과거 수정종가 ÷ 현재가 추정. 당시 주식수 변동 미반영. 상장 전 및 가격 누락 제외.',

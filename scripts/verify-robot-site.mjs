@@ -6,12 +6,12 @@ const ids=members.stocks.map(s=>s.id);
 const classification=read('robot-subsectors.json'),subsectors=read('subsectors.json');
 const classifiedIds=[...classification.groups,...classification.referenceGroups].flatMap(g=>g.ids);
 assert.deepEqual([...classifiedIds].sort(),[...ids].sort());
-assert.equal(new Set(classifiedIds).size,54);
-assert.deepEqual(classification.groups.map(g=>g.ids.length),[8,5,6,9,7,6]);
+assert.equal(new Set(classifiedIds).size,ids.length);
+assert.deepEqual(classification.groups.map(g=>g.ids.length),[8,5,6,11,10,6]);
 assert.ok(classification.groups.find(g=>g.id==='finished').ids.includes('079370'));
 assert.equal(subsectors.groups.length,7);
 assert.ok(subsectors.dates.length>700);
-assert.equal(subsectors.groups.at(-1).ids.length,54);
+assert.equal(subsectors.groups.at(-1).ids.length,62);
 for(const g of subsectors.groups){
  assert.equal(g.bars.length,subsectors.dates.length);
  assert.equal(g.caps.length,subsectors.dates.length);
@@ -32,7 +32,7 @@ assert.ok(groupedHome.includes('소섹터별 분류')&&groupedHome.includes('전
 assert.ok(readFileSync(new URL('../dist/robot/app.js',import.meta.url),'utf8').includes('bindRobotSubsectorControls'));
 const overseas=JSON.parse(readFileSync(new URL('../data/robot-overseas.json',import.meta.url),'utf8'));
 const globalIds=overseas.map(s=>s.id);
-assert.equal(ids.length,54); assert.equal(new Set(ids).size,54);
+assert.equal(ids.length,62); assert.equal(new Set(ids).size,ids.length);
 assert.deepEqual(snapshot.stocks.filter(s=>s.kind==='KR').map(s=>s.id),ids);
 assert.deepEqual(snapshot.stocks.filter(s=>s.kind==='GL').map(s=>s.id),globalIds);
 assert.equal(snapshot.stocks.filter(s=>s.name==='한라캐스트').length,1);
@@ -167,6 +167,6 @@ for(const page of ['index','autonomy','news','events','positions','manufacturers
  assert.ok(!html.includes('src="security-alerts.js'));
 }
 for(const file of ['robot-news-page.js','robot-events-page.js','robot-news-alerts.js','lib/robot-news.js','lib/robot-news-feed.js'])assert.ok(readFileSync(new URL('../dist/robot/'+file,import.meta.url),'utf8').length>100);
-console.log('robot-site verified: 54 domestic + 5 overseas, historical caps, isolated robot news, events and navigation');
+console.log(`robot-site verified: ${ids.length} domestic + ${globalIds.length} overseas, historical caps, isolated robot news, events and navigation`);
 
 

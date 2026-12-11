@@ -72,5 +72,18 @@
     "seg": "robot",
     "desc": "Walker 휴머노이드·서비스 로봇",
     "url": "https://m.stock.naver.com/worldstock/stock/9880.HK/total"
+  },
+  {
+    "id": "NVDA",
+    "code": "NVDA.O",
+    "name": "엔비디아",
+    "nameEn": "NVIDIA",
+    "kind": "GL",
+    "market": "NASDAQ",
+    "country": "US",
+    "cur": "USD",
+    "seg": "robot",
+    "desc": "로봇 AI 컴퓨팅·Jetson·Isaac",
+    "url": "https://m.stock.naver.com/worldstock/stock/NVDA.O/total"
   }
 ]

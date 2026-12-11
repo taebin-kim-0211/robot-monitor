@@ -11,11 +11,11 @@ const dates=['2026-12-07','2026-12-08','2026-12-09','2026-12-10'];
 const hist=(prices,turnovers=prices.map(()=>1))=>prices.map((close,i)=>({date:dates[i],close,turnover:turnovers[i],turnoverVenue:'integrated'}));
 const approx=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,`${a} != ${b}`);
 
-test('user classification partitions all 54 stocks: six indices 41, references 13; Zeus and requested moves',()=>{
+test('user classification partitions all 62 stocks: six indices 46, references 16; Zeus and requested moves',()=>{
   const byId=validateClassification(config,members.map(s=>s.id));
-  assert.deepEqual(config.groups.map(g=>g.ids.length),[8,5,6,9,7,6]);
-  assert.equal(config.referenceGroups.flatMap(g=>g.ids).length,13);
-  for(const [id,sector] of Object.entries({'079370':'finished','018260':'service','064400':'service','307950':'service','290550':'sensing','090460':'sensing','212560':'drive','058610':'drive','061090':'review'}))assert.equal(byId[id].id,sector);
+  assert.deepEqual(config.groups.map(g=>g.ids.length),[8,5,6,11,10,6]);
+  assert.equal(config.referenceGroups.flatMap(g=>g.ids).length,16);
+  for(const [id,sector] of Object.entries({'079370':'finished','018260':'service','064400':'service','307950':'service','290550':'sensing','090460':'sensing','212560':'drive','058610':'drive','061090':'review','087600':'sensing','307180':'sensing','097520':'sensing','101170':'drive','264850':'drive','373220':'expansion','006400':'expansion','005930':'related'}))assert.equal(byId[id].id,sector);
   const bad=structuredClone(config);bad.groups[0].ids.push(bad.groups[1].ids[0]);
   assert.throws(()=>validateClassification(bad,members.map(s=>s.id)),/exactly once/);
 });
@@ -106,8 +106,8 @@ test('build data includes all domestic reference names once and keeps overseas o
   const histories=Object.fromEntries(members.map(s=>[s.id,{history:hist([100,110,121,133.1])}]));
   const benchmarks=['KOSPI','KOSDAQ'].map(id=>({id,name:id,history:hist([100,100,100,100])}));
   const data=createSubsectorData(config,stocks,histories,benchmarks,'2026-12-10T07:00:00Z');
-  assert.equal(data.groups.length,7);assert.equal(data.groups.at(-1).stocks.length,54);
-  assert.equal(data.groups.at(-1).bars.at(-1)[TURNOVER],54);
+  assert.equal(data.groups.length,7);assert.equal(data.groups.at(-1).stocks.length,members.length);
+  assert.equal(data.groups.at(-1).bars.at(-1)[TURNOVER],members.length);
   assert.ok(data.groups.every(g=>!g.ids.includes('TSLA')));
 });
 
