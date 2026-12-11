@@ -1,11 +1,17 @@
 // Actual traded value, not closing price × volume. Amounts are returned in KRW 100m.
+// NXT launched on 2025-03-04: https://www.fsc.go.kr/no010101/83953
+const nxtLaunch = '2025-03-04';
 export function parseTurnover(rows) {
   return rows.flatMap(row => {
     const date = row.date?.slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
     const integrated = Number.isFinite(row.totalAccTradePrice) && row.totalAccTradePrice >= 0;
-    const amount = integrated ? row.totalAccTradePrice : row.accTradePrice;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(amount) || amount < 0) return [];
-    return [{date, turnover: amount / 1e8, turnoverVenue: integrated ? 'integrated' : 'KRX'}];
+    const beforeNxt = date < nxtLaunch && Number.isFinite(row.accTradePrice) && row.accTradePrice >= 0;
+    const amount = integrated ? row.totalAccTradePrice : beforeNxt ? row.accTradePrice : null;
+    // Keep missing dates for pagination/coverage, but never mix a KRX-only
+    // amount into a post-launch integrated series or silently turn it into zero.
+    return [{date, turnover: amount == null ? null : amount / 1e8,
+      turnoverVenue: integrated ? 'integrated' : beforeNxt ? 'KRX-pre-NXT' : 'unavailable'}];
   });
 }
 

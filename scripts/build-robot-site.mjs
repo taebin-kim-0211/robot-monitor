@@ -117,7 +117,7 @@ for(const [kind,file,benchmark] of [['KR','domestic-market','KOSPI'],['GL','over
   const lastDate=subset.map(s=>kind==='KR'?krxDate(s.q.at):s.q.at.slice(0,10)).sort().at(-1);
   if(subset.every(s=>(kind==='KR'?krxDate(s.q.at):s.q.at.slice(0,10))===lastDate)) {
     market.bars=market.bars.filter(p=>p.date<lastDate);
-    market.bars.push({date:lastDate,cap:subset.reduce((sum,s)=>sum+s.q.capKrw,0),constituents:Object.fromEntries(subset.map(s=>[s.id,s.q.capKrw])),listed:subset.length,capCount:subset.length,live:true,time:now.toISOString(),turnover:subset.reduce((sum,s)=>sum+(s.q.tv||0),0),turnoverCount:subset.filter(s=>s.q.tv!=null).length});
+    market.bars.push({date:lastDate,cap:subset.reduce((sum,s)=>sum+s.q.capKrw,0),constituents:Object.fromEntries(subset.map(s=>[s.id,s.q.capKrw])),listed:subset.length,capCount:subset.length,live:true,time:now.toISOString(),turnover:subset.every(s=>Number.isFinite(s.q.tv))?subset.reduce((sum,s)=>sum+s.q.tv,0):null,turnoverCount:subset.filter(s=>s.q.tv!=null).length});
   }
   await write(`data/${file}.json`,market);
   console.log(`${file}: ${market.bars.length} days ${market.bars[0]?.date} ~ ${market.bars.at(-1)?.date}`);
@@ -177,7 +177,7 @@ app=app.replace('    </article>`;', '      <p class="robot-kpi-note">${kind === 
 let home=rename(await source('index.html')).replace(/<script[^>]+src="security-alerts\.js[^>]*><\/script>/g,'');
 ({app,home}=adaptRobotSubsectorTable(app,home));
 await write('app.js',app);
-home=home.replace('<main>','<main><p class="robot-scope">국내 54종목 · 6개 소섹터 41종목 / 별도 관리 13종목 · 해외 5종목 · 기업 전체 시총 기준</p>');
+home=home.replace('<main>','<main><p class="robot-scope">국내 54종목 · 6개 소섹터 41종목 / 별도 관리 13종목 · 해외 5종목 · 기업 전체 시총 기준 · 국내 거래대금 KRX+NXT 통합</p>');
 await write('index.html',home);
 let sectors=rename(await source('sectors.js')).replace('rank ? `${ranked.length}개 섹터 중','ranked.length > 1 && rank ? `${ranked.length}개 섹터 중');
 sectors=sectors.replace("const all=data.benchmarks[0].history.map(p=>p.date);", "const lastCommon=data.benchmarks.map(b=>b.history.at(-1).date).sort()[0]; const all=[...new Set(data.benchmarks.flatMap(b=>b.history.map(p=>p.date)))].filter(d=>d<=lastCommon).sort();");
@@ -187,8 +187,10 @@ sectors=sectors.replace('시작일 미상장 종목은 제외.', '시작일 미�
 await write('sectors.js',sectors);
 let activity=rename(await readFile(new URL('../public/market-activity.js',import.meta.url),'utf8'));
 activity=activity.replace('current?.date > data.bars.at(-1).date ? [...data.bars, current] : data.bars','current ? [...data.bars.filter(p=>p.date<current.date), current] : data.bars');
-activity=activity.replace(/과거 시총은 현재 시총과 현재가로 역산한 주식수[\s\S]*?표시합니다\./,'과거 시총은 현재 주식수에 네이버 수정종가를 적용한 추정치로, 당시 증자·감자 등 주식수 변동을 재현하지 않습니다. 상장 전 구간은 제외합니다. 과거 거래대금은 다음 금융 일별 실거래대금(통합값 우선, 미제공 시 KRX)을 합산합니다. 당일은 실시간 누적 잠정값입니다. 자료가 없는 종목은 합계에서 제외하고 집계 종목 수를 표시합니다. 시총 구성에서 전체 수집 기간과 해외 로봇주도 볼 수 있습니다.');
+activity=activity.replace(/과거 시총은 현재 시총과 현재가로 역산한 주식수[\s\S]*?표시합니다\./,'과거 시총은 현재 주식수에 네이버 수정종가를 적용한 추정치로, 당시 증자·감자 등 주식수 변동을 재현하지 않습니다. 상장 전 구간은 제외합니다. 과거 거래대금은 다음 금융 일별 KRX+NXT 통합 실거래대금을 합산합니다. 통합값 미제공 시 KRX로 대체하지 않으며, NXT 출범 전(2025-03-04 이전)은 KRX를 전체 금액으로 사용합니다. 당일은 실시간 누적 잠정값입니다. 자료가 없는 종목은 합계에서 제외하고 집계 종목 수를 표시합니다. 시총 구성에서 전체 수집 기간과 해외 로봇주도 볼 수 있습니다.');
 activity=activity.replaceAll('3년 시총 구성 보기','전체 시총 구성 보기');
+activity=activity.replace('"일별 거래대금"','"일별 통합 거래대금"');
+activity=activity.replace('const days = current ? [...data.bars.filter(p=>p.date<current.date), current] : data.bars;', 'const daily = current ? [...data.bars.filter(p=>p.date<current.date), current] : data.bars; const days = daily.map(p=>p.turnoverCount===p.listed?p:{...p,turnover:null});');
 await write('market-activity.js',activity);
 let composition=rename(await source('market-composition.js'));
 composition=composition.replace('[1, 2, 3, 4, 6].find','[1, 2, 3, 4, 6, 12, 24, 36, 60, 120].find').replace('?? 6;','?? 120;');

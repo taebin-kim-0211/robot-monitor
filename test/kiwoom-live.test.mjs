@@ -45,6 +45,21 @@ test('US premarket stays separate from regular close; public response excludes c
   assert.equal(regular.usExt.AAPL,undefined);
 });
 
+test('KRX price ticks never replace integrated turnover, including missing and zero totals',()=>{
+  const now=Date.parse('2026-12-11T01:00:02Z');
+  const live=new KiwoomLive({client:{},universe:{stocks:[{id:'058610',code:'058610',kind:'KR'}]}});
+  live.feed={status:'connected',lastAt:new Date(now).toISOString(),count:1};
+  live.ticks['058610']={p:110000,chg:2,tv:50,cap:20000,at:'2026-12-11T01:00:01Z'};
+  for(const total of [125,null,0]){
+    live.base['058610']={p:109000,chg:1,cap:19000,capKrw:19000,tv:total,at:'2026-12-11T01:00:00Z',st:'OPEN'};
+    const quote=live.domesticQuote('058610',now);
+    assert.equal(quote.src,'kiwoom');assert.equal(quote.p,110000);assert.equal(quote.chg,2);
+    assert.equal(quote.tv,total);
+  }
+  live.feed.status='disconnected';
+  assert.equal(live.domesticQuote('058610',now).tv,0);
+});
+
 test('disconnect schedules reconnect, and shutdown closes stream and clears timers',async()=>{
   let callbacks,closed=0;
   const client={expiresAt:new Date(Date.now()+86400000).toISOString(),connectQuotes:async(s,c)=>{callbacks=c;return{close:()=>closed++}}};

@@ -74,6 +74,13 @@ The running collector discovers configuration on its next one-minute cycle. Only
 
 `RobotTelegramNotifier` retains the original private outbox and adds independent, hashed per-channel outboxes inside the same private delivery-state file. Each destination starts at its own activation time; old alerts are not replayed to a newly added channel. Success, retry deadlines and ambiguous sends are tracked independently, so channel failures cannot stop the existing private destination. The same translated headline is reused when sending to both destinations. Deploy the updated notifier to the existing Lightsail service and restart `cybersecurity-quotes` once; later target configuration changes are loaded on the next collection cycle. Do not put actual chat IDs or tokens in this public repository.
 
+## Integrated domestic turnover (2026-12-11)
+
+- Domestic quote turnover retains Naver's cumulative KRX+NXT amount when Kiwoom KRX price ticks arrive. Missing totals remain missing and confirmed zero totals remain zero. KRX-only FID 14 must never override the integrated amount.
+- Robot historical turnover uses Daum `totalAccTradePrice` after NXT's 2025-03-04 launch. Missing integrated values stay unavailable; they are not replaced with KRX `accTradePrice`. Before launch, the KRX amount represents the full domestic market. Source for the launch/date and 20:00 close: https://www.fsc.go.kr/no010101/83953.
+- The subsector common daily calendar includes today's bar only after 20:10 KST, then on the next scheduled publication. This allows NXT after-hours turnover to finish; a missing provider value is still excluded. Price-index calculation and constituent classifications remain unchanged.
+- Incomplete domestic/subsector turnover totals are not plotted as full totals or used in the 20-day ratio. The UI identifies KRX+NXT and reports coverage. This policy also applies when rebuilding historical data on future deployments.
+
 ## Telegram headline language
 
 English headlines are translated into Korean before sending. The publisher and original article URL are retained. Korean headlines, including those with English company names, are sent unchanged.

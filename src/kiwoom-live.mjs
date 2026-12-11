@@ -98,7 +98,8 @@ export class KiwoomLive extends LocalLive {
     const quote = super.domesticQuote(id,now), tick = this.ticks[id];
     if (quote?.src==='kiwoom') {
       if (Number.isFinite(tick.chg)) quote.chg=tick.chg;
-      if (Number.isFinite(tick.tv)) quote.tv=tick.tv;
+      // KRX ticks update prices only. Keep the polled KRX+NXT cumulative
+      // amount (including null/zero), never replace it with KRX-only FID 14.
     }
     return quote;
   }

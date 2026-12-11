@@ -86,11 +86,13 @@ test('capital history excludes pre-boundary prices and does not change equal-wei
   approx(capitalizationSeries(['A'],h,dates).caps.at(-1),11979);
 });
 
-test('calendar uses common completed KRX days and excludes intraday data',()=>{
+test('calendar waits for NXT close and a publication buffer before including today',()=>{
   const benchmarks=['KOSPI','KOSDAQ'].map(id=>({id,history:hist([100,100,100,100])}));
   assert.deepEqual(completedDates(benchmarks,'2026-12-10T06:20:00Z'),dates.slice(0,3));
-  assert.deepEqual(completedDates(benchmarks,'2026-12-10T06:45:00Z'),dates);
-  benchmarks[1].history.pop();assert.deepEqual(completedDates(benchmarks,'2026-12-10T06:45:00Z'),dates.slice(0,3));
+  assert.deepEqual(completedDates(benchmarks,'2026-12-10T06:45:00Z'),dates.slice(0,3));
+  assert.deepEqual(completedDates(benchmarks,'2026-12-10T11:09:59Z'),dates.slice(0,3));
+  assert.deepEqual(completedDates(benchmarks,'2026-12-10T11:10:00Z'),dates);
+  benchmarks[1].history.pop();assert.deepEqual(completedDates(benchmarks,'2026-12-10T11:10:00Z'),dates.slice(0,3));
 });
 
 test('period anchors avoid month-end overflow and YTD includes prior year closing base',()=>{

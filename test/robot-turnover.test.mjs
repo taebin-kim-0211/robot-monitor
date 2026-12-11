@@ -3,13 +3,23 @@ import assert from 'node:assert/strict';
 import {parseTurnover, fetchTurnover} from '../src/robot-turnover.mjs';
 import {historicalMarket} from '../src/robot-history.mjs';
 
-test('uses actual integrated value with KRX fallback, correct units, zero vs missing',()=>{
+test('uses integrated value only after NXT launch; pre-launch KRX remains complete',()=>{
  assert.deepEqual(parseTurnover([
   {date:'2026-12-01 00:00:00',accTradePrice:200000000,totalAccTradePrice:250000000},
   {date:'2026-12-02',accTradePrice:0,totalAccTradePrice:null},
-  {date:'2026-12-03',accTradePrice:null},
-  {date:'2026-12-04',accTradePrice:-1},
- ]),[{date:'2026-12-01',turnover:2.5,turnoverVenue:'integrated'},{date:'2026-12-02',turnover:0,turnoverVenue:'KRX'}]);
+  {date:'2026-12-03',accTradePrice:100000000,totalAccTradePrice:null},
+  {date:'2026-12-04',accTradePrice:0,totalAccTradePrice:0},
+  {date:'2025-02-28',accTradePrice:200000000,totalAccTradePrice:null},
+  {date:'2025-03-04',accTradePrice:200000000,totalAccTradePrice:null},
+  {date:'not-a-date',accTradePrice:10},
+ ]),[
+  {date:'2026-12-01',turnover:2.5,turnoverVenue:'integrated'},
+  {date:'2026-12-02',turnover:null,turnoverVenue:'unavailable'},
+  {date:'2026-12-03',turnover:null,turnoverVenue:'unavailable'},
+  {date:'2026-12-04',turnover:0,turnoverVenue:'integrated'},
+  {date:'2025-02-28',turnover:2,turnoverVenue:'KRX-pre-NXT'},
+  {date:'2025-03-04',turnover:null,turnoverVenue:'unavailable'},
+ ]);
 });
 test('pagination covers history and rejects missing or repeated pages',async()=>{
  let requests=0;

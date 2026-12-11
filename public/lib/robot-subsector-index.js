@@ -15,7 +15,9 @@ export function validateClassification(config, ids) {
 
 export function completedDates(benchmarks, now) {
   const kr=new Date(new Date(now).getTime()+9*3600000).toISOString();
-  const today=kr.slice(0,10), closed=kr.slice(11,16)>='15:40';
+  // KRX closing prices alone do not finish KRX+NXT daily turnover.
+  // Include today's bar only after NXT's 20:00 close plus a publication buffer.
+  const today=kr.slice(0,10), closed=kr.slice(11,16)>='20:10';
   const indices=benchmarks.filter(b=>['KOSPI','KOSDAQ'].includes(b.id));
   if(indices.length!==2) throw Error('Both domestic benchmark calendars are required');
   const available=indices.map(b=>new Set(b.history.filter(p=>valid(p.close)).map(p=>p.date)));
