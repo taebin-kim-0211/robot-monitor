@@ -1,6 +1,6 @@
 import {esc,fmtEok,fmtPct,signClass,fmtKst,loadJson,initTheme} from './common.js';
 import {R,ELIGIBLE,PRICED,TURNOVER,TV_COUNT,LISTED,periodStart,chainedSeries,turnoverValue,turnoverRelative} from './lib/robot-subsector-index.js';
-import {rankOverviewSeries} from './lib/robot-overview.js';
+import {rankOverviewSeries,isBarSeries} from './lib/robot-overview.js';
 initTheme();
 const root=document.querySelector('#robot-subsectors');
 const periods={'1D':'1일','1W':'1주','1M':'1개월','3M':'3개월','6M':'6개월','YTD':'연초 이후','1Y':'1년','3Y':'3년','5Y':'5년','ALL':'전체'};
@@ -31,8 +31,8 @@ function chart(series,{id,kind='returns',wide=false,range,label,overview=false})
     return `<line x1="${L}" x2="${W-Rt}" y1="${yy}" y2="${yy}"/><text x="${L-8}" y="${yy+4}" text-anchor="end">${overview?fmtPct(lo+(hi-lo)*t-100):compact(lo+(hi-lo)*t)}</text>${right.length?`<text x="${W-Rt+8}" y="${yy+4}">${compact(rlo+(rhi-rlo)*t)}</text>`:''}`;
   }).join('');
   const barWidth=Math.max(.6,Math.min(8,(W-L-Rt)/Math.max(1,dates.length)*.72));
-  const paths=[...series].sort((a,b)=>Number(!!b.bars)-Number(!!a.bars)||Number(!!a.highlight)-Number(!!b.highlight)).map(s=>{
-    if(s.bars)return `<path class="sub-bars" d="${s.values.map((v,i)=>Number.isFinite(v)?`M${x(i).toFixed(2)},${(H-B).toFixed(2)}V${y(v,s).toFixed(2)}`:'').join(' ')}" stroke="${s.color}" style="stroke-width:${barWidth}px"/>`;
+  const paths=[...series].sort((a,b)=>Number(isBarSeries(b))-Number(isBarSeries(a))||Number(!!a.highlight)-Number(!!b.highlight)).map(s=>{
+    if(isBarSeries(s))return `<path class="sub-bars" d="${s.values.map((v,i)=>Number.isFinite(v)?`M${x(i).toFixed(2)},${(H-B).toFixed(2)}V${y(v,s).toFixed(2)}`:'').join(' ')}" stroke="${s.color}" style="stroke-width:${barWidth}px"/>`;
     let connected=false;
     const d=s.values.map((v,i)=>{if(!Number.isFinite(v)){connected=false;return '';}const part=`${connected?'L':'M'}${x(i).toFixed(2)},${y(v,s).toFixed(2)}`;connected=true;return part;}).join(' ');
     const last=s.values.findLastIndex(Number.isFinite);
@@ -84,7 +84,7 @@ function render(){
   root.innerHTML=`
     <header class="sub-heading"><div><p class="sub-eyebrow">ROBOT SUBSECTORS</p><h1>소섹터 지수·시총·거래대금</h1><p>${primary.length}개 소섹터 · ${indexedCount}종목 · 매일 동일가중 평균수익률을 복리 연결</p></div><a href="index.html">전체 종목 보기 ↗</a></header>
     <div class="sub-status"><span><i></i>확정 일봉 ${data.dates.at(-1)}</span><span>분류 기준 ${data.membershipAsOf} · 갱신 ${fmtKst(data.generatedAt)} KST</span></div>
-    <section class="sub-panel sub-toolbar sub-overview" aria-labelledby="overview-title"><div class="sub-panel-head"><div><p class="sub-eyebrow">SECTOR OVERVIEW</p><h2 id="overview-title">소섹터 한눈에 비교</h2></div><span>${data.dates[start]} ~ ${data.dates[end]} · 시작일 = 100</span></div>
+    <section class="sub-panel sub-toolbar sub-overview" aria-labelledby="overview-title"><div class="sub-panel-head"><div><p class="sub-eyebrow">SECTOR OVERVIEW</p><h2 id="overview-title">소섹터 한눈에 비교</h2></div><span>${data.dates[start]} ~ ${data.dates[end]} · 시작일 = 0%</span></div>
       <div class="sub-controls"><div class="seg-switch sub-periods" role="group" aria-label="지수 비교 기간">${Object.entries(periods).map(([id,label])=>`<button type="button" data-period="${id}" aria-pressed="${period===id}">${label}</button>`).join('')}</div><form id="sub-range"><label>시작 <input type="date" name="from" value="${data.dates[start]}" min="${data.dates[0]}" max="${data.dates.at(-1)}" required></label><span>~</span><label>종료 <input type="date" name="to" value="${data.dates[end]}" min="${data.dates[0]}" max="${data.dates.at(-1)}" required></label><button type="submit">적용</button></form></div><p id="sub-range-error" role="alert" hidden></p>
       <div class="sub-overview-tools"><details id="sub-add-series" ${openDetails.has('sub-add-series')?'open':''}><summary>＋ 비교 추가</summary><div class="sub-legend" role="group" aria-label="Overview 비교 지수 선택">${[...data.groups,...data.benchmarks].map(g=>`<button type="button" data-series="${g.id}" aria-pressed="${selected.has(g.id)}">${dot(g.color||'#94a3b8')}${esc(g.label)} ${selected.has(g.id)?'✓':'＋'}</button>`).join('')}</div></details><div class="seg-switch"><button type="button" data-preset="all">소섹터 전체</button><button type="button" data-preset="leaders" aria-pressed="${leadersOnly}">상위 3개만</button><button type="button" data-emphasis="toggle" aria-pressed="${emphasis}">상위 3개 강조</button></div></div>
       <div class="sub-overview-selected" aria-label="표시 중인 지수">${overviewSeries.map(g=>`<button type="button" data-series="${g.id}" aria-label="${esc(g.label)} 비교에서 제외">${dot(g.color)}${esc(g.label)} <b class="${signClass(g.benchmark?g.values.at(-1)==null?null:g.values.at(-1)-100:g.return)}">${fmtPct(g.benchmark?g.values.at(-1)==null?null:g.values.at(-1)-100:g.return)}</b><span aria-hidden="true">×</span></button>`).join('')}</div>
