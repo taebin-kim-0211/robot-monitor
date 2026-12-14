@@ -117,7 +117,15 @@ assert.equal(hwashin.name,'화신정공');
 assert.equal(hwashin.evidence,'outlook','A site visit does not confirm a supply contract');
 assert.ok(hwashin.status.includes('미확인') && hwashin.sources.length>=2);
 assert.ok(snapshot.stocks.some(s=>s.kind==='KR'&&s.id===hwashin.stockId&&s.name===hwashin.name));
-assert.ok(subsectors.groups.find(g=>g.id==='structure').ids.includes(hwashin.stockId));
+const structure=subsectors.groups.find(g=>g.id==='structure');
+assert.ok(structure.ids.includes(hwashin.stockId));
+const lastComplete=recentTurnover.at(-1);
+const hwashinBar=sectors.stocks[hwashin.stockId].history.find(p=>p.date===lastComplete.date);
+if(lastComplete.constituents[hwashin.stockId]!=null){
+ assert.ok(Number.isFinite(hwashinBar?.turnover));
+ assert.equal(hwashinBar.turnoverVenue,'integrated');
+}
+console.log('Structure members:',structure.ids.length,'Hwashin quote:',snapshot.stocks.find(s=>s.id===hwashin.stockId).q.at,'turnover:',lastComplete.date,hwashinBar?.turnoverVenue);
 const koreapim=atlas.supplyGroups.find(g=>g.id==='shoulder').suppliers.find(s=>s.companyId==='korea-pim');
 assert.equal(koreapim.evidence,'outlook');
 assert.ok(koreapim.status.includes('IR 미확인'));

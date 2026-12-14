@@ -55,7 +55,7 @@ const details = await mapLimit(members.stocks,4,async stock=>{
 });
 const stocks = members.stocks.map((member,i)=>{
   const row=raw[member.id], detail=details[i].value;
-  if (!detail?.history?.length) throw new Error(`Missing price history: ${member.name}`);
+  if (!detail?.history?.length) throw new Error(`Missing price history: ${member.name} (${member.id}) · ${details[i].error || 'empty series'}`);
   const exchange=String(row.stockExchangeType?.name||row.stockExchangeType?.code||'');
   const market=/KOSDAQ/i.test(exchange)?'KOSDAQ':/KOSPI/i.test(exchange)?'KOSPI':null;
   if (!market) throw new Error(`Unknown market: ${member.id} ${exchange}`);
@@ -190,8 +190,13 @@ let home=rename(await source('index.html')).replace(/<script[^>]+src="security-a
 await write('app.js',app);
 home=home.replace('<main>',`<main><p class="robot-scope">국내 ${ids.length}종목 · ${classification.groups.length}개 소섹터 ${indexedCount}종목 / 별도 관리 ${referenceCount}종목 · 해외 ${overseas.length}종목 · 기업 전체 시총 기준 · 국내 거래대금 KRX+NXT 통합</p>`);
 if(pendingRelay.size){
-  const names=onboarding.filter(s=>pendingRelay.has(s.id)).map(s=>s.name).join('·');
-  const note=names+' 실시간 연동 대기 · 정기 갱신 시세 기준 · 시장경보 및 단기과열 일부 미확인';
+  const note=onboarding.filter(s=>pendingRelay.has(s.id)).map(s=>{
+    const at=Date.parse(quotes[s.id]?.at);
+    const stamp=Number.isFinite(at)
+      ? new Date(at+9*3600000).toISOString().slice(0,16).replace('T',' ')+' KST'
+      : '시각 미확인';
+    return s.name+' 실시간 연동 대기 · 정기 갱신 시세 '+stamp+' · 시장경보·단기과열 확인 중';
+  }).join(' / ');
   home=home.replace('<main>',()=>'<main><p class="robot-scope">'+note.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</p>');
 }
 await write('index.html',home);
