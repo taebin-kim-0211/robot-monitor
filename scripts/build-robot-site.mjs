@@ -103,9 +103,15 @@ await write('data/live.json',{asOf:now.toISOString(),source:'로봇 종목 스�
 await write('data/stock-scores.json',{});
 await write('data/issue-banner.json',[]);
 const robotAlerts = await getJson('https://54-116-244-40.sslip.io/live.json?robotAlerts=1',{attempts:1}).catch(()=>null);
+// The site can publish a new stock before the existing quote service reloads its roster.
+// Keep pending IDs separate from reported rows so the warning UI shows "공시 미확인".
+const onboarding=members.stocks.filter(s=>s.awaitingRelay);
+const pendingRelay=new Set();
 for (const [file,key] of [['market-warnings','marketWarnings'],['short-heat','shortHeat']]) {
   const data=key==='marketWarnings' ? await enrichRobotReleaseReviews(robotAlerts?.[key],stocks.filter(s=>s.kind==='KR')) : robotAlerts?.[key];
-  await write(`data/${file}.json`,data?.stocks ? {...data,stocks:Object.fromEntries(ids.filter(id=>data.stocks[id]).map(id=>[id,data.stocks[id]]))}:null);
+  const pendingIds=onboarding.filter(s=>!data?.stocks?.[s.id]).map(s=>s.id);
+  for(const id of pendingIds) pendingRelay.add(id);
+  await write(`data/${file}.json`,data?.stocks ? {...data,pendingIds,stocks:Object.fromEntries(ids.filter(id=>data.stocks[id]).map(id=>[id,data.stocks[id]]))}:null);
 }
 // Financial/monitor datasets require their own robot coverage, not the security subset.
 for (const name of ['financials','positions','treasury-shares','short-balance']) await write(`data/${name}.json`,null);
@@ -183,6 +189,11 @@ let home=rename(await source('index.html')).replace(/<script[^>]+src="security-a
 ({app,home}=adaptRobotSubsectorTable(app,home));
 await write('app.js',app);
 home=home.replace('<main>',`<main><p class="robot-scope">국내 ${ids.length}종목 · ${classification.groups.length}개 소섹터 ${indexedCount}종목 / 별도 관리 ${referenceCount}종목 · 해외 ${overseas.length}종목 · 기업 전체 시총 기준 · 국내 거래대금 KRX+NXT 통합</p>`);
+if(pendingRelay.size){
+  const names=onboarding.filter(s=>pendingRelay.has(s.id)).map(s=>s.name).join('·');
+  const note=names+' 실시간 연동 대기 · 정기 갱신 시세 기준 · 시장경보 및 단기과열 일부 미확인';
+  home=home.replace('<main>',()=>'<main><p class="robot-scope">'+note.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</p>');
+}
 await write('index.html',home);
 let sectors=rename(await source('sectors.js')).replace('rank ? `${ranked.length}개 섹터 중','ranked.length > 1 && rank ? `${ranked.length}개 섹터 중');
 sectors=sectors.replace("const all=data.benchmarks[0].history.map(p=>p.date);", "const lastCommon=data.benchmarks.map(b=>b.history.at(-1).date).sort()[0]; const all=[...new Set(data.benchmarks.flatMap(b=>b.history.map(p=>p.date)))].filter(d=>d<=lastCommon).sort();");

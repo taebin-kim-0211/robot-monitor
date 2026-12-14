@@ -7,11 +7,11 @@ const classification=read('robot-subsectors.json'),subsectors=read('subsectors.j
 const classifiedIds=[...classification.groups,...classification.referenceGroups].flatMap(g=>g.ids);
 assert.deepEqual([...classifiedIds].sort(),[...ids].sort());
 assert.equal(new Set(classifiedIds).size,ids.length);
-assert.deepEqual(classification.groups.map(g=>g.ids.length),[8,5,6,11,10,6]);
+assert.deepEqual(classification.groups.map(g=>g.ids.length),[8,5,6,11,10,7]);
 assert.ok(classification.groups.find(g=>g.id==='finished').ids.includes('079370'));
 assert.equal(subsectors.groups.length,7);
 assert.ok(subsectors.dates.length>700);
-assert.equal(subsectors.groups.at(-1).ids.length,62);
+assert.equal(subsectors.groups.at(-1).ids.length,63);
 for(const g of subsectors.groups){
  assert.equal(g.bars.length,subsectors.dates.length);
  assert.equal(g.caps.length,subsectors.dates.length);
@@ -32,7 +32,7 @@ assert.ok(groupedHome.includes('소섹터별 분류')&&groupedHome.includes('전
 assert.ok(readFileSync(new URL('../dist/robot/app.js',import.meta.url),'utf8').includes('bindRobotSubsectorControls'));
 const overseas=JSON.parse(readFileSync(new URL('../data/robot-overseas.json',import.meta.url),'utf8'));
 const globalIds=overseas.map(s=>s.id);
-assert.equal(ids.length,62); assert.equal(new Set(ids).size,ids.length);
+assert.equal(ids.length,63); assert.equal(new Set(ids).size,ids.length);
 assert.deepEqual(snapshot.stocks.filter(s=>s.kind==='KR').map(s=>s.id),ids);
 assert.deepEqual(snapshot.stocks.filter(s=>s.kind==='GL').map(s=>s.id),globalIds);
 assert.equal(snapshot.stocks.filter(s=>s.name==='한라캐스트').length,1);
@@ -111,7 +111,13 @@ const evidenceJs=readFileSync(new URL('../dist/robot/lib/robot-evidence.js',impo
 assert.ok(evidenceJs.includes('IR 소통')&&evidenceJs.includes('renderEvidenceLegend'));
 const atlas=makers.find(m=>m.id==='boston-dynamics');
 assert.equal(atlas.supplyGroups.length,9);
-assert.equal(new Set(atlas.supplyGroups.flatMap(g=>g.suppliers.map(s=>s.companyId))).size,15);
+assert.equal(new Set(atlas.supplyGroups.flatMap(g=>g.suppliers.map(s=>s.companyId))).size,16);
+const hwashin=atlas.supplyGroups.find(g=>g.id==='structure').suppliers.find(s=>s.stockId==='126640');
+assert.equal(hwashin.name,'화신정공');
+assert.equal(hwashin.evidence,'outlook','A site visit does not confirm a supply contract');
+assert.ok(hwashin.status.includes('미확인') && hwashin.sources.length>=2);
+assert.ok(snapshot.stocks.some(s=>s.kind==='KR'&&s.id===hwashin.stockId&&s.name===hwashin.name));
+assert.ok(subsectors.groups.find(g=>g.id==='structure').ids.includes(hwashin.stockId));
 const koreapim=atlas.supplyGroups.find(g=>g.id==='shoulder').suppliers.find(s=>s.companyId==='korea-pim');
 assert.equal(koreapim.evidence,'outlook');
 assert.ok(koreapim.status.includes('IR 미확인'));
@@ -144,7 +150,15 @@ assert.ok(readFileSync(new URL('../dist/robot/robot-supply-map.js',import.meta.u
 assert.deepEqual(read('stock-scores.json'),{});
 assert.equal(read('financials.json'),null);
 const warnings=read('market-warnings.json'), heat=read('short-heat.json');
-for(const feed of [warnings,heat]) if(feed) assert.deepEqual(Object.keys(feed.stocks).sort(),[...ids].sort());
+for(const feed of [warnings,heat]) if(feed) {
+ const pending=feed.pendingIds||[];
+ assert.deepEqual([...Object.keys(feed.stocks),...pending].sort(),[...ids].sort());
+ for(const id of pending) {
+  assert.equal(id,hwashin.stockId,'Only the new Atlas candidate may await relay registration');
+  assert.ok(members.stocks.find(s=>s.id===id)?.awaitingRelay && groupedHome.includes(hwashin.name+' 실시간 연동 대기'));
+ }
+}
+console.log('화신정공 126640 · 구조 · Atlas outlook · 경보/단기과열', [warnings,heat].map(feed=>feed?.stocks?.[hwashin.stockId]?'available':'pending'));
 const alertPage=readFileSync(new URL('../dist/robot/market-alerts.html',import.meta.url),'utf8');
 assert.ok(alertPage.includes('id="alerts-board"'));
 assert.ok(alertPage.includes('data-alerts-view="risk"'));
@@ -154,6 +168,8 @@ assert.ok(alertPage.includes('국내 로봇주 시장경보'));
 assert.ok(!readFileSync(new URL('../dist/robot/index.html',import.meta.url),'utf8').includes('security-alerts.js'));
 const news=read('robot-news.json');assert.ok(news.items.length>=4);
 const content=read('robot-content.json');
+assert.ok(content.valueChains.humanoid.some(g=>g.title==='손·구조·정밀 가공 관찰'&&g.ids.includes(hwashin.stockId)));
+assert.ok(content.componentLabels[hwashin.stockId].includes('후보'));
 assert.equal(new Set(content.events.map(e=>e.id)).size,content.events.length);
 assert.ok(content.events.every(e=>e.importance>=1&&e.importance<=3&&e.check&&e.impact&&e.sources.every(s=>/^https:\/\//.test(s.url))));
 assert.ok(news.items.some(i=>i.curated));
