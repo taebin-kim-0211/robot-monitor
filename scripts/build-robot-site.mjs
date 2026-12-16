@@ -190,14 +190,19 @@ let home=rename(await source('index.html')).replace(/<script[^>]+src="security-a
 await write('app.js',app);
 home=home.replace('<main>',`<main><p class="robot-scope">국내 ${ids.length}종목 · ${classification.groups.length}개 소섹터 ${indexedCount}종목 / 별도 관리 ${referenceCount}종목 · 해외 ${overseas.length}종목 · 기업 전체 시총 기준 · 국내 거래대금 KRX+NXT 통합</p>`);
 if(pendingRelay.size){
-  const note=onboarding.filter(s=>pendingRelay.has(s.id)).map(s=>{
+  const byTime=new Map();
+  for(const s of onboarding.filter(s=>pendingRelay.has(s.id))){
     const at=Date.parse(quotes[s.id]?.at);
     const stamp=Number.isFinite(at)
       ? new Date(at+9*3600000).toISOString().slice(0,16).replace('T',' ')+' KST'
       : '시각 미확인';
-    return s.name+' 실시간 연동 대기 · 정기 갱신 시세 '+stamp+' · 시장경보·단기과열 확인 중';
-  }).join(' / ');
-  home=home.replace('<main>',()=>'<main><p class="robot-scope">'+note.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</p>');
+    if(!byTime.has(stamp))byTime.set(stamp,[]);
+    byTime.get(stamp).push(s.name);
+  }
+  const details=[...byTime].map(([time,names])=>time+' · '+names.join(', ')).join(' / ');
+  const note='<details class="robot-scope" id="relay-pending"><summary>실시간 연동 대기 '+pendingRelay.size+'종목 · 정기 갱신 시세 적용 · 시장경보·단기과열 확인 중</summary>'+
+    details.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</details>';
+  home=home.replace('<main>',()=>'<main>'+note);
 }
 await write('index.html',home);
 let sectors=rename(await source('sectors.js')).replace('rank ? `${ranked.length}개 섹터 중','ranked.length > 1 && rank ? `${ranked.length}개 섹터 중');

@@ -11,13 +11,33 @@ const dates=['2026-12-07','2026-12-08','2026-12-09','2026-12-10'];
 const hist=(prices,turnovers=prices.map(()=>1))=>prices.map((close,i)=>({date:dates[i],close,turnover:turnovers[i],turnoverVenue:'integrated'}));
 const approx=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,`${a} != ${b}`);
 
-test('user classification partitions all 63 stocks: six indices 47, references 16; Zeus and requested moves',()=>{
+test('user classification partitions all 70 stocks: seven indices 54, references 16; Zeus and requested moves',()=>{
   const byId=validateClassification(config,members.map(s=>s.id));
-  assert.deepEqual(config.groups.map(g=>g.ids.length),[8,5,6,11,10,7]);
+  assert.deepEqual(config.groups.map(g=>g.ids.length),[8,5,6,11,10,7,7]);
   assert.equal(config.referenceGroups.flatMap(g=>g.ids).length,16);
   for(const [id,sector] of Object.entries({'079370':'finished','018260':'service','064400':'service','307950':'service','290550':'sensing','090460':'sensing','212560':'drive','058610':'drive','061090':'review','087600':'sensing','307180':'sensing','097520':'sensing','101170':'drive','264850':'drive','373220':'expansion','006400':'expansion','005930':'related','126640':'structure'}))assert.equal(byId[id].id,sector);
   const bad=structuredClone(config);bad.groups[0].ids.push(bad.groups[1].ids[0]);
   assert.throws(()=>validateClassification(bad,members.map(s=>s.id)),/exactly once/);
+});
+
+test('autonomy reproduces the seven-stock return example and counts each integrated trade value once',()=>{
+  const expected=['424960','370090','475040','118990','054450','298830','464080'];
+  const group=config.groups.find(g=>g.id==='autonomy');
+  assert.equal(group.label,'자율주행');
+  assert.deepEqual(group.ids,expected);
+  assert.deepEqual(expected.map(id=>members.find(s=>s.id===id).name),
+    ['스마트레이더시스템','퓨런티어','스트라드비젼','모트렉스','텔레칩스','슈어소프트테크','에스오에스랩']);
+  const closes=[1300,1300,1217,1174,1142,1066,1065];
+  const histories=Object.fromEntries(expected.map((id,i)=>[id,hist([1000,closes[i],closes[i]*1.1],[0,i+1,1])]));
+  const bars=aggregateDaily(group.ids,histories,dates.slice(0,3));
+  approx(bars[1][R],126.4/7);
+  assert.deepEqual(bars[1].slice(1),[7,7,28,7,7,7]);
+  approx(chainedSeries(bars,0,2).return,((1+126.4/700)*1.1-1)*100);
+  histories['475040']=histories['475040'].slice(1);
+  const listing=aggregateDaily(group.ids,histories,dates.slice(0,3));
+  assert.equal(listing[1][ELIGIBLE],6);
+  assert.equal(listing[1][TV_COUNT],7);
+  assert.equal(listing[2][ELIGIBLE],7);
 });
 
 test('chains DAILY equal returns, not initially equal buy-and-hold or arithmetic sum across days',()=>{
@@ -106,7 +126,7 @@ test('build data includes all domestic reference names once and keeps overseas o
   const histories=Object.fromEntries(members.map(s=>[s.id,{history:hist([100,110,121,133.1])}]));
   const benchmarks=['KOSPI','KOSDAQ'].map(id=>({id,name:id,history:hist([100,100,100,100])}));
   const data=createSubsectorData(config,stocks,histories,benchmarks,'2026-12-10T07:00:00Z');
-  assert.equal(data.groups.length,7);assert.equal(data.groups.at(-1).stocks.length,members.length);
+  assert.equal(data.groups.length,8);assert.equal(data.groups.at(-1).stocks.length,members.length);
   assert.equal(data.groups.at(-1).bars.at(-1)[TURNOVER],members.length);
   assert.ok(data.groups.every(g=>!g.ids.includes('TSLA')));
 });

@@ -7,11 +7,11 @@ const classification=read('robot-subsectors.json'),subsectors=read('subsectors.j
 const classifiedIds=[...classification.groups,...classification.referenceGroups].flatMap(g=>g.ids);
 assert.deepEqual([...classifiedIds].sort(),[...ids].sort());
 assert.equal(new Set(classifiedIds).size,ids.length);
-assert.deepEqual(classification.groups.map(g=>g.ids.length),[8,5,6,11,10,7]);
+assert.deepEqual(classification.groups.map(g=>g.ids.length),[8,5,6,11,10,7,7]);
 assert.ok(classification.groups.find(g=>g.id==='finished').ids.includes('079370'));
-assert.equal(subsectors.groups.length,7);
+assert.equal(subsectors.groups.length,8);
 assert.ok(subsectors.dates.length>700);
-assert.equal(subsectors.groups.at(-1).ids.length,63);
+assert.equal(subsectors.groups.at(-1).ids.length,70);
 for(const g of subsectors.groups){
  assert.equal(g.bars.length,subsectors.dates.length);
  assert.equal(g.caps.length,subsectors.dates.length);
@@ -25,6 +25,26 @@ for(const g of subsectors.groups){
  }
  assert.ok(g.bars.slice(-60).some(row=>row[3]>0&&row[4]===row[5]),g.id+' needs recent actual turnover');
 }
+const autonomy=subsectors.groups.find(g=>g.id==='autonomy');
+assert.deepEqual(autonomy.ids,['424960','370090','475040','118990','054450','298830','464080']);
+assert.deepEqual(snapshot.stocks.filter(s=>s.seg==='autonomy').map(s=>s.id),autonomy.ids);
+assert.ok(!autonomy.reference && autonomy.label==='자율주행');
+const [prevDay,day]=subsectors.dates.slice(-2);
+const latest=autonomy.bars.at(-1);
+const observations=autonomy.ids.map(id=>{
+  const series=sectors.stocks[id].history;
+  const today=series.find(p=>p.date===day),prior=series.find(p=>p.date===prevDay);
+  assert.ok(today?.close>0 && prior?.close>0,id+' needs two closing prices');
+  assert.ok(Number.isFinite(today.turnover)&&today.turnoverVenue==='integrated',id+' needs integrated turnover');
+  return {ret:100*(today.close/prior.close-1),amount:today.turnover};
+});
+assert.equal(latest[1],7);
+assert.equal(latest[6],7);
+assert.ok(Math.abs(latest[0]-observations.reduce((sum,p)=>sum+p.ret,0)/7)<1e-8);
+assert.ok(Math.abs(latest[3]-observations.reduce((sum,p)=>sum+p.amount,0))<0.01);
+console.log('Autonomy verified',day,latest,'cap',autonomy.caps.at(-1),'first date',subsectors.dates[autonomy.bars.findIndex(row=>row[5]===7)]);
+const autonomyScript=readFileSync(new URL('../dist/robot/robot-pages.js',import.meta.url),'utf8');
+assert.ok(autonomyScript.includes('subsectors.html?focus=autonomy')&&autonomyScript.includes('index.html?subsector=autonomy'));
 const subsectorPage=readFileSync(new URL('../dist/robot/subsectors.html',import.meta.url),'utf8');
 assert.ok(subsectorPage.includes('robot-subsectors.js')&&subsectorPage.includes('소섹터 지수'));
 const groupedHome=readFileSync(new URL('../dist/robot/index.html',import.meta.url),'utf8');
@@ -32,7 +52,7 @@ assert.ok(groupedHome.includes('소섹터별 분류')&&groupedHome.includes('전
 assert.ok(readFileSync(new URL('../dist/robot/app.js',import.meta.url),'utf8').includes('bindRobotSubsectorControls'));
 const overseas=JSON.parse(readFileSync(new URL('../data/robot-overseas.json',import.meta.url),'utf8'));
 const globalIds=overseas.map(s=>s.id);
-assert.equal(ids.length,63); assert.equal(new Set(ids).size,ids.length);
+assert.equal(ids.length,70); assert.equal(new Set(ids).size,ids.length);
 assert.deepEqual(snapshot.stocks.filter(s=>s.kind==='KR').map(s=>s.id),ids);
 assert.deepEqual(snapshot.stocks.filter(s=>s.kind==='GL').map(s=>s.id),globalIds);
 assert.equal(snapshot.stocks.filter(s=>s.name==='한라캐스트').length,1);
@@ -162,10 +182,12 @@ for(const feed of [warnings,heat]) if(feed) {
  const pending=feed.pendingIds||[];
  assert.deepEqual([...Object.keys(feed.stocks),...pending].sort(),[...ids].sort());
  for(const id of pending) {
-  assert.equal(id,hwashin.stockId,'Only the new Atlas candidate may await relay registration');
-  assert.ok(members.stocks.find(s=>s.id===id)?.awaitingRelay && groupedHome.includes(hwashin.name+' 실시간 연동 대기'));
+  assert.ok(id===hwashin.stockId||autonomy.ids.includes(id),'Unexpected missing relay stock '+id);
+  const stock=members.stocks.find(s=>s.id===id);
+  assert.ok(stock?.awaitingRelay && groupedHome.includes('실시간 연동 대기') && groupedHome.includes(stock.name));
  }
 }
+console.log('Autonomy relay coverage', [warnings,heat].map(feed=>autonomy.ids.filter(id=>feed?.stocks?.[id]).length));
 console.log('화신정공 126640 · 구조 · Atlas outlook · 경보/단기과열', [warnings,heat].map(feed=>feed?.stocks?.[hwashin.stockId]?'available':'pending'));
 const alertPage=readFileSync(new URL('../dist/robot/market-alerts.html',import.meta.url),'utf8');
 assert.ok(alertPage.includes('id="alerts-board"'));

@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-14",
+  "asOf": "2026-12-16",
   "description": "사용자 지정 국내 종목과 공급망에 포함된 상장사. 소섹터 분류와 별도 비교군은 robot-subsectors.json 기준.",
   "stocks": [
     {
@@ -260,6 +260,41 @@
     {
       "id": "126640",
       "name": "화신정공",
+      "awaitingRelay": true
+    },
+    {
+      "id": "424960",
+      "name": "스마트레이더시스템",
+      "awaitingRelay": true
+    },
+    {
+      "id": "370090",
+      "name": "퓨런티어",
+      "awaitingRelay": true
+    },
+    {
+      "id": "475040",
+      "name": "스트라드비젼",
+      "awaitingRelay": true
+    },
+    {
+      "id": "118990",
+      "name": "모트렉스",
+      "awaitingRelay": true
+    },
+    {
+      "id": "054450",
+      "name": "텔레칩스",
+      "awaitingRelay": true
+    },
+    {
+      "id": "298830",
+      "name": "슈어소프트테크",
+      "awaitingRelay": true
+    },
+    {
+      "id": "464080",
+      "name": "에스오에스랩",
       "awaitingRelay": true
     }
   ]
