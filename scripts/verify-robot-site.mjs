@@ -195,6 +195,20 @@ assert.ok(alertPage.includes('data-alerts-view="risk"'));
 assert.ok(readFileSync(new URL('../dist/robot/robot-events-page.js',import.meta.url),'utf8').includes('eventRatings'));
 assert.ok(readFileSync(new URL('../dist/robot/events.html',import.meta.url),'utf8').includes('robot-scores.css'));
 assert.ok(alertPage.includes('국내 로봇주 시장경보'));
+const alertJs=readFileSync(new URL('../dist/robot/market-alerts.js',import.meta.url),'utf8');
+for(const term of ['최초 해제 판단일','경보 해제','다음 경보','거래정지','is-above','해제 가능']) assert.ok(alertJs.includes(term));
+const {marketWarningBoard}=await import('../public/lib/warning-board.js');
+const board=marketWarningBoard(snapshot.stocks,warnings,snapshot.indices,heat);
+assert.equal(board.total,ids.length);
+assert.equal(new Set(board.overview.map(row=>row.stock.id)).size,board.overview.length);
+console.log('Robot alert checks · active/watch/waiting',board.active.length,board.watch.length,board.waiting.length);
+for (const row of board.active) {
+ console.log('Alert',row.stock.name, row.first.level, row.releaseCheck?.date, row.releaseCheck?.price,
+   row.escalation?.price,row.haltCheck?.price,row.upperLimit?.price);
+ const review=row.first.releaseReview;
+ if(review?.reviewDate && !review.complete) assert.ok(!row.releaseCheck?.price);
+ if(row.releaseCheck?.price && review?.priceLimit) assert.ok(row.releaseCheck.price < review.priceLimit);
+}
 assert.ok(!readFileSync(new URL('../dist/robot/index.html',import.meta.url),'utf8').includes('security-alerts.js'));
 const news=read('robot-news.json');assert.ok(news.items.length>=4);
 const content=read('robot-content.json');
@@ -214,5 +228,3 @@ for(const page of ['index','autonomy','news','events','positions','manufacturers
 }
 for(const file of ['robot-news-page.js','robot-events-page.js','robot-news-alerts.js','lib/robot-news.js','lib/robot-news-feed.js'])assert.ok(readFileSync(new URL('../dist/robot/'+file,import.meta.url),'utf8').length>100);
 console.log(`robot-site verified: ${ids.length} domestic + ${globalIds.length} overseas, historical caps, isolated robot news, events and navigation`);
-
-

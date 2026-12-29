@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { marketWarningBoard, priceProximity } from "../public/lib/warning-board.js";
+import { combineRobotWarnings } from '../public/lib/robot-alert-feed.js';
+import { decisionRow } from '../scripts/lib/robot-warning-board.mjs';
+import { kosdaqPriceBelow } from '../public/lib/market-warnings.js';
+import { parseHaltPreview, parseDangerHaltPreview, parseEscalationPreview } from '../src/warning-transitions.mjs';
+import { marketWarningBoard, priceProximity, priceDistance } from "../public/lib/warning-board.js";
 
 const today = "2026-12-07";
 const now = Date.parse(`${today}T17:00:00+09:00`);
@@ -76,4 +80,72 @@ test('risk view includes near prices and attention escalation without inventing 
  assert.equal(board.risk.find(r=>r.stock.id==='attention').first.level,'attention');
  assert.equal(board.total,6);
  assert.equal(marketWarningBoard(stocks,feed(rows),{},null,now+86400000).risk.length,0);
+});
+
+const source = 'https://kind.krx.co.kr/external/2026/12/09/000571/20261209001895/70804.htm';
+const day = '2026-12-29';
+const stamp = Date.parse(day + 'T11:00:00+09:00');
+const series = Array.from({length:56}, (_,i) => new Date(Date.UTC(2026,10,i+10)))
+  .filter(d => ![0,6].includes(d.getUTCDay())).map(d => d.toISOString().slice(0,10))
+  .filter(d => !['2026-12-25','2026-12-31','2027-01-01'].includes(d));
+const before = series.filter(d => d < day);
+const bars = before.map(date => ({date, close:26800, volume:500}));
+function fixture() {
+  const first = {level:'warning', effective:'2026-12-10', announced:'2026-12-09', released:null};
+  return decisionRow({ today:day, cutoff:before.at(-1), sessions:series, benchmark:bars, history:bars,
+    regular:bars.toReversed(), official:{...official([first]), transitions:{haltChecked:true,halted:false},
+      upperLimit:{date:day, price:34800}} });
+}
+const report = stocks => ({checkedAt:new Date(stamp).toISOString(), officialDate:day, stocks});
+test('robot market decisions separate release, escalation and halt and use valid price ticks',()=>{
+  const row = fixture(), first = row.official.active[0];
+  row.releaseDetails = [{ notice:first, checkedAt:new Date(stamp).toISOString(), cutoff:before.at(-1),
+    history:bars, sessions:series, review:{date:'2026-12-23', source, nextSession:true, haltPriceRule:true,
+      rules:{rate5:60,rate15:100,allMustFail:true,highWindow:15}} }];
+  const saved = report({ a:row, b:{official:official()} });
+  const live = report({ a:{ official:official([first]), officialClose:{date:before.at(-1),close:26800} } });
+  const result = combineRobotWarnings(live,saved,stamp);
+  const board = marketWarningBoard([stock('a'),stock('b')],result,{},null,stamp);
+  const entry = board.overview[0];
+  assert.equal(entry.releaseCheck.date, day);
+  assert.equal(entry.releaseCheck.followingDate,'2026-12-30');
+  assert.equal(entry.releaseCheck.price,26750);
+  assert.equal(entry.escalationStage,'danger');
+  assert.equal(entry.escalation.price,38900);
+  assert.equal(entry.haltCheck.price,37550);
+  assert.equal(entry.upperLimit.price,34800);
+  assert.equal(board.watch.length,1);
+  assert.equal(board.waiting.length,0);
+  assert.ok(priceDistance(entry.releaseCheck.price,entry.comparison.price)<0);
+  assert.equal(priceDistance(5,null),null);
+  assert.deepEqual([2000,2000.01,5000,20000,50000,200000,500000].map(kosdaqPriceBelow),
+    [1999,2000,4995,19990,49950,199900,499500]);
+});
+test('incomplete barriers, stale prices, superseded notices and old feeds are not decisions',()=>{
+  const row=fixture();
+  row.official.active[0].releaseReview={date:day,source,reviewDate:day,priceLimit:27300,complete:false};
+  const data = report({a:row,b:{official:official()}});
+  const q = {p:28100,chg:4.85,st:'OPEN',at:new Date(stamp).toISOString()};
+  const get = q => marketWarningBoard([{...stock('a'),q}],data,{},null,stamp).active[0];
+  assert.equal(get(q).comparison.price,28100);
+  assert.equal(get({...q,nxt:true}).comparison.price,26800);
+  assert.equal(get({...q,at:new Date(stamp-181000).toISOString()}).comparison.price,26800);
+  assert.equal(get(q).releaseCheck.price,null);
+  const cleared=report({a:{official:official()}});
+  assert.equal(combineRobotWarnings(cleared,data,stamp).stocks.a.official.transitions,undefined);
+  assert.equal(combineRobotWarnings(cleared,{...data,officialDate:'2026-12-28'},stamp).stocks.b,undefined);
+  row.official.transitions.halted=true;
+  row.official.active[0].releaseReview.haltPriceRule=true;
+  assert.equal(get(q).haltCheck,null);
+});
+test('KIND transition parsers validate the date, document and relevant price rule',()=>{
+  const file = source.replace('70804','70835');
+  const text = '정지 예고일 2026년 12월 29일 12월 24일(D-2) 종가 대비 40% 이상 높은 경우 12월 30일(1일간)';
+  assert.equal(parseHaltPreview(text,file).baseDate,'2026-12-24');
+  assert.equal(parseHaltPreview(text, 'https://example.com/70835.htm'),null);
+  assert.equal(parseDangerHaltPreview(text,file),null);
+  const preview = parseEscalationPreview('3일 전날(T-3)의 종가보다 45% 이상 상승 최근 15일 종가중 최고가 종합주가지수 상승률의 5배 이상 (2027년 1월 8일까지)',
+    source.replace('70804','70805'),'danger',day);
+  assert.deepEqual(preview.rules,[{days:3,percent:45,multiple:5}]);
+  assert.equal(preview.until,'2027-01-08');
 });

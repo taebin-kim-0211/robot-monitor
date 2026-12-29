@@ -25,7 +25,16 @@ export function kosdaqPriceLevel(value) {
   return Math.ceil(value / step) * step;
 }
 
-function freshRegular(quote, now) {
+// Domestic ordinary shares use the same tick bands on KOSPI and KOSDAQ.
+// Release uses a strict inequality, including at the boundary of a band.
+export function kosdaqPriceBelow(value) {
+  if (!usablePrice(value) || value <= 1) return null;
+  const lower = Math.ceil(value) - 1;
+  const [, step] = quoteSteps.find(([ceiling]) => lower < ceiling);
+  return Math.floor(lower / step) * step;
+}
+
+export function freshRegular(quote, now) {
   const at = Date.parse(quote?.at);
   if (quote?.nxt || quote?.st !== "OPEN" || !usablePrice(quote.p) || !Number.isFinite(at) ||
       now - at > 180000 || at > now + 5000 || localDay(at) !== localDay(now)) return false;
@@ -68,7 +77,7 @@ export function warningPriceView(row, quote, indexQuote, now = Date.now(), snaps
   if (!intraday && basis?.date === today && basis.tradingSession && closed?.date !== today) {
     const checks = basis.checks.map(rule => {
       const anchor = previous?.nextAlertBases?.[rule.days];
-      const prior = anchor?.date === rule.baseDate ? anchor.close : null;
+      const prior = anchor?.date && anchor.date === rule.baseDate ? anchor.close : null;
       return { ...rule, prior, cutoffPrice: usablePrice(prior) ? Math.ceil(prior * (100 + rule.threshold) / 100) : null,
         result: null, pricePass: null, indexReturn: null };
     });
@@ -196,7 +205,7 @@ export function marketWarningBadge(feed, id, now = Date.now(), quote = null, ind
     const rule = valid.find(r => r.id === route.id);
     if (!rule || (route.high && !usablePrice(view.priorHigh14))) return [];
     const cutoff = Math.max(rule.cutoffPrice, route.high ? view.priorHigh14 : 0);
-    const target = market === "KOSDAQ" ? kosdaqPriceLevel(cutoff) : cutoff;
+    const target = ["KOSPI", "KOSDAQ"].includes(market) ? kosdaqPriceLevel(cutoff) : cutoff;
     return [{ rule, target, high: route.high }];
   });
   if (announced && levelsToCheck.length !== routes.length) return badge;
@@ -241,7 +250,7 @@ export function warningActions(prices, market) {
   if (prices.annual) candidates.push({ ...prices.annual, passed: prices.annual.excess >= 200,
     text: "1년 지수 대비 +200%p", accounts: true });
   const available = candidates.filter(rule => usablePrice(rule.cutoffPrice)).map(rule => ({
-    ...rule, cutoffPrice: market === "KOSDAQ" ? kosdaqPriceLevel(rule.cutoffPrice) : rule.cutoffPrice,
+    ...rule, cutoffPrice: ["KOSPI", "KOSDAQ"].includes(market) ? kosdaqPriceLevel(rule.cutoffPrice) : rule.cutoffPrice,
   }));
   available.sort((a, b) => Math.abs(a.cutoffPrice - prices.close) - Math.abs(b.cutoffPrice - prices.close));
   const direct = available.filter(rule => !rule.accounts);
@@ -252,7 +261,7 @@ export function warningActions(prices, market) {
 export function nextWarningPrice(rule, anchor, market) {
   if (!usablePrice(anchor?.close)) return null;
   const target = Math.ceil(anchor.close * (100 + rule.threshold) / 100);
-  return market === "KOSDAQ" ? kosdaqPriceLevel(target) : target;
+  return ["KOSPI", "KOSDAQ"].includes(market) ? kosdaqPriceLevel(target) : target;
 }
 
 function warningEstimate(view, market, official, snapshot) {
@@ -273,7 +282,7 @@ function warningEstimate(view, market, official, snapshot) {
   applicable.push({ id: "annual", text: "1년 지수 대비 +200%p", cutoffPrice: prices?.annual?.cutoffPrice,
     pricePass: prices?.annual?.excess >= 200, other: "계좌 집중 확인 불가" });
   const lines = applicable.map(rule => {
-    const cutoff = market === "KOSDAQ" ? kosdaqPriceLevel(rule.cutoffPrice) : rule.cutoffPrice;
+    const cutoff = ["KOSPI", "KOSDAQ"].includes(market) ? kosdaqPriceLevel(rule.cutoffPrice) : rule.cutoffPrice;
     const anchor = next?.[rule.days];
     const nextCutoff = nextWarningPrice(rule, anchor, market);
     const priceState = pending && usablePrice(cutoff) ? ["unknown", rule.id === "annual" && prices.annual.estimated ? "지수 기준 추정" : "종가 대기"] : !usablePrice(cutoff) ? ["unknown", "자료 대기"] :
@@ -336,7 +345,7 @@ function multiple(value, threshold) {
 function renderShortHeat(view, quote, market, snapshot) {
   const data = shortHeatView(view, quote, snapshot);
   const cutoff = usablePrice(data.averageClose) ? Math.ceil(data.averageClose * 13 / 10) : null;
-  const level = market === "KOSDAQ" ? kosdaqPriceLevel(cutoff) : cutoff;
+  const level = ["KOSPI", "KOSDAQ"].includes(market) ? kosdaqPriceLevel(cutoff) : cutoff;
   const at = Date.parse(data.at);
   const asOf = data.pending ? `${dateLabel(data.date)} 기준 / 정규장 지표 대기` : Number.isFinite(at) ? `장중 추정, 지표 ${timeLabel.format(at)}` :
     data.date ? `${dateLabel(data.date)} ${data.live ? "장중 추정" : "정규장 종가 기준"}` : "조회 대기";

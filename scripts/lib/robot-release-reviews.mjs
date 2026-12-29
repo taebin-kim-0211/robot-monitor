@@ -6,7 +6,13 @@ import { addDays, marketDay } from '../../src/market-warnings.mjs';
 import { mapLimit } from '../../src/naver.mjs';
 import { mergeReleaseDetails, sameDesignation } from '../../public/lib/warning-release.js';
 
-export async function enrichRobotReleaseReviews(feed, stocks, now = Date.now(), request = fetch) {
+export function krxSessions(today) {
+  const script = "import exchange_calendars as x,json,sys\nprint(json.dumps(x.get_calendar('XKRX').sessions_in_range(sys.argv[1],sys.argv[2]).strftime('%Y-%m-%d').tolist()))";
+  return JSON.parse(execFileSync(process.env.ROBOT_PYTHON || (process.platform === 'win32' ? 'python' : 'python3'),
+    ['-c', script, addDays(today, -120), addDays(today, 60)], { encoding: 'utf8' }));
+}
+
+export async function enrichRobotReleaseReviews(feed, stocks, now = Date.now(), request = fetch, options = {}) {
   if (!feed?.stocks) return feed;
   const today = marketDay(now), checkedAt = new Date(now).toISOString();
   const result = structuredClone(feed), notices = { warning: { rows: [] }, danger: { rows: [] } };
@@ -29,17 +35,16 @@ export async function enrichRobotReleaseReviews(feed, stocks, now = Date.now(), 
       notice.archivedNoticeAt = saved.checkedAt;
     }
   }
-  const script = "import exchange_calendars as x,json,sys\nprint(json.dumps(x.get_calendar('XKRX').sessions_in_range(sys.argv[1],sys.argv[2]).strftime('%Y-%m-%d').tolist()))";
-  const sessions = JSON.parse(execFileSync(process.env.ROBOT_PYTHON || (process.platform === 'win32' ? 'python' : 'python3'),
-    ['-c', script, addDays(today, -120), addDays(today, 60)], { encoding: 'utf8' }));
+  const sessions = options.sessions || krxSessions(today);
   const localClock = new Date(now + 9 * 3600000).toISOString().slice(11, 16);
-  const cutoff = sessions.filter(d => d < today || d === today && localClock >= '15:40').at(-1);
+  const last = sessions.filter(d => d < today || d === today && localClock >= '15:40').at(-1);
   const results = await mapLimit(selected, 3, async stock => {
     const row = result.stocks[stock.id];
     const matches = [...notices.danger.rows, ...notices.warning.rows].filter(n =>
       n.code.slice(0, 5) === stock.code.slice(0, 5) && n.releaseReview);
     if (!matches.length) return;
-    const history = await fetchKrxDailyCloses(stock.code, request);
+    const cutoff = options.cutoffs?.[stock.market] || last;
+    const history = options.closes?.[stock.id] || await fetchKrxDailyCloses(stock.code, request);
     row.releaseDetails = matches.map(notice => ({ notice: { level: notice.level, effective: notice.effective, announced: notice.announced },
       review: notice.releaseReview, archivedNoticeAt: notice.archivedNoticeAt || null,
       history: history.filter(r => r.date <= cutoff), sessions, cutoff, checkedAt }));

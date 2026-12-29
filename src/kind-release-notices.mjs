@@ -24,11 +24,15 @@ export function parseReleaseReview(html, notice, source) {
       parsed - Date.parse(notice.effective) < 0 || parsed - Date.parse(notice.effective) > 90 * 86400000) return null;
   const criteria = text.slice(text.lastIndexOf("해제요건", review.index), review.index);
   const result = { date, source, nextSession: /그\s*다음\s*(?:매매거래일|거래일|날)에\s*(?:지정\s*)?해제/.test(criteria) };
+  const halt = /매매거래\s*정지\s*요건(.*?)해제\s*요건/.exec(text)?.[1];
+  if (notice.level === "warning" && /2\s*일\s*(?:동안|간)\s*40\s*%\s*이상\s*상승/.test(halt || "")) {
+    result.haltPriceRule = true;
+  }
   const footnote = text.slice(review.index + review[0].length, review.index + review[0].length + 160);
   const base = /5일\s*전날\s*(?:및|과|와)\s*15일\s*전날은\s*각각\s*\d{1,2}월\s*\d{1,2}일\s*(?:및|과|와)\s*(\d{1,2})월\s*(\d{1,2})일/.exec(footnote);
   const condition = /15일\s*전날\s*\(\s*T\s*-\s*15\s*\)의\s*종가보다\s*(75|100)\s*%\s*이상\s*상승/.exec(criteria);
-  const short = /5일\s*전날\s*\(\s*T\s*-\s*5\s*\)의\s*종가보다\s*(45|60)\s*%\s*이상\s*상승/.exec(criteria);
-  if (short && condition && /모두\s*해당하지\s*않을\s*경우/.test(criteria) &&
+  const short = /(?:^|\D)5일\s*전날\s*\(\s*T\s*-\s*5\s*\)의\s*종가보다\s*(45|60)\s*%\s*이상\s*상승/.exec(criteria);
+  if (short && condition && /모두\s*해당하지\s*(?:않을|아니할)\s*경우/.test(criteria) &&
       /종가가\s*최근\s*15일\s*종가\s*중\s*최고가/.test(criteria)) {
     result.rules = { rate5: Number(short[1]), rate15: Number(condition[1]), highWindow: 15, allMustFail: true };
   }
@@ -115,6 +119,7 @@ export function releaseReviewFor(row, sessions, today, history = [], cutoff = nu
   const firstPossible = review.nextSession === true && review.date >= today && sessions.includes(review.date)
     ? sessions.find(day => day > review.date) ?? null : null;
   const context = { date: review.date, source: review.source, firstPossible };
+  if (review.haltPriceRule) context.haltPriceRule = true;
   const baseDate = review.thresholdBaseDate;
   const baseClose = firstPossible && cutoff && isoDay.test(baseDate || "") && baseDate <= cutoff && baseDate < review.date
     ? history.find(point => point.date === baseDate)?.close : null;

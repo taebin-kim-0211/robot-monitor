@@ -12,6 +12,7 @@ export function rollingReleaseReview(details, now = Date.now(), afterCompletedRe
   const result = { date: review.date, source: review.source, checkedAt, cutoff,
     archivedNoticeAt: details.archivedNoticeAt || null };
   const today = day(now);
+  if (review.haltPriceRule === true) result.haltPriceRule = true;
   if (now - Date.parse(checkedAt) > 36 * 3600000 || !Number.isFinite(Date.parse(checkedAt))) {
     return { ...result, pending: '해제 조건 자료 갱신 대기' };
   }

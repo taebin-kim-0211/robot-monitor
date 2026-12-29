@@ -12,6 +12,7 @@ import { buildRobotNews } from './build-robot-news.mjs';
 import { applyRobotQuoteMotion } from './lib/robot-quote-motion.mjs';
 import {createSubsectorData,validateClassification} from '../public/lib/robot-subsector-index.js';
 import {adaptRobotSubsectorTable} from './lib/robot-subsector-ui.mjs';
+import { buildRobotWarningBoard } from './lib/robot-warning-board.mjs';
 import { enrichRobotReleaseReviews } from './lib/robot-release-reviews.mjs';
 import {validateSupplyCoverage} from './lib/robot-supply-coverage.mjs';
 
@@ -103,20 +104,26 @@ await write('data/live.json',{asOf:now.toISOString(),source:'로봇 종목 스�
 await write('data/stock-scores.json',{});
 await write('data/issue-banner.json',[]);
 const robotAlerts = await getJson('https://54-116-244-40.sslip.io/live.json?robotAlerts=1',{attempts:1}).catch(()=>null);
-// The site can publish a new stock before the existing quote service reloads its roster.
+const histories=Object.fromEntries(stocks.map((s,i)=>[s.id,s.kind==='KR'?details[i].value.history:globalDetails[i-members.stocks.length].value.history]));
+const domesticStocks=stocks.filter(s=>s.kind==='KR');
+const fullWarnings = await buildRobotWarningBoard({ stocks: domesticStocks, relay: robotAlerts?.marketWarnings,
+  histories, benchmarks, indices: indexQuotes }).catch(error => {
+    console.warn('Warning supplement unavailable, retaining the live feed:', error.message);
+    return enrichRobotReleaseReviews(robotAlerts?.marketWarnings, domesticStocks);
+  });
+// A new stock can be in the full warning list before the quote relay reloads its roster.
 // Keep pending IDs separate from reported rows so the warning UI shows "공시 미확인".
 const onboarding=members.stocks.filter(s=>s.awaitingRelay);
 const pendingRelay=new Set();
 for (const [file,key] of [['market-warnings','marketWarnings'],['short-heat','shortHeat']]) {
-  const data=key==='marketWarnings' ? await enrichRobotReleaseReviews(robotAlerts?.[key],stocks.filter(s=>s.kind==='KR')) : robotAlerts?.[key];
+  const data=key==='marketWarnings' ? fullWarnings : robotAlerts?.[key];
   const pendingIds=onboarding.filter(s=>!data?.stocks?.[s.id]).map(s=>s.id);
   for(const id of pendingIds) pendingRelay.add(id);
   await write(`data/${file}.json`,data?.stocks ? {...data,pendingIds,stocks:Object.fromEntries(ids.filter(id=>data.stocks[id]).map(id=>[id,data.stocks[id]]))}:null);
 }
 // Financial/monitor datasets require their own robot coverage, not the security subset.
 for (const name of ['financials','positions','treasury-shares','short-balance']) await write(`data/${name}.json`,null);
-const histories=Object.fromEntries(stocks.map((s,i)=>[s.id,s.kind==='KR'?details[i].value.history:globalDetails[i-members.stocks.length].value.history]));
-const domesticStocks=stocks.filter(s=>s.kind==='KR');
+
 const constituents=Object.fromEntries(domesticStocks.map(s=>[s.id,s.q.capKrw]));
 const cap=Object.values(constituents).reduce((a,b)=>a+b,0);
 for(const [kind,file,benchmark] of [['KR','domestic-market','KOSPI'],['GL','overseas-market','IXIC']]) {
@@ -200,7 +207,7 @@ if(pendingRelay.size){
     byTime.get(stamp).push(s.name);
   }
   const details=[...byTime].map(([time,names])=>time+' · '+names.join(', ')).join(' / ');
-  const note='<details class="robot-scope" id="relay-pending"><summary>실시간 연동 대기 '+pendingRelay.size+'종목 · 정기 갱신 시세 적용 · 시장경보·단기과열 확인 중</summary>'+
+  const note='<details class="robot-scope" id="relay-pending"><summary>실시간 연동 대기 '+pendingRelay.size+'종목 · 정기 갱신 시세 적용 · 단기과열 연동 대기</summary>'+
     details.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</details>';
   home=home.replace('<main>',()=>'<main>'+note);
 }
@@ -247,7 +254,7 @@ const header=home.match(/<header class="top">[\s\S]*?<\/header>/)[0].replace('ar
 await write('subsectors.html',`<!doctype html><html lang="ko" data-default-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>소섹터 지수·거래대금 | 로봇 모니터</title><link rel="icon" href="data:,"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="robot-subsectors.css"><script src="theme.js"></script></head><body class="app">${header.replace('<span id="status-text">자료 구성 예정</span>','')}<main class="robot-subsectors" id="robot-subsectors"><p>소섹터 자료를 불러오는 중입니다.</p></main><script type="module" src="robot-subsectors.js"></script></body></html>`);
 await write('market-alerts.html',rename(await readFile(new URL('../public/market-alerts.html',import.meta.url),'utf8')));
 await cp(new URL('../public/market-alerts.css',import.meta.url),new URL('market-alerts.css',out));
-await write('market-alerts.js',rename(await readFile(new URL('../public/market-alerts.js',import.meta.url),'utf8')).replace(directHeat,'loadJson("data/short-heat.json")'));
+await write('market-alerts.js',rename(await readFile(new URL('../public/market-alerts.js',import.meta.url),'utf8')));
 for (const [name,title] of [['autonomy','자율주행'],['news','로봇 뉴스'],['events','로봇 주요 이벤트'],['positions','로봇 밸류체인'],['manufacturers','완성로봇사별']]) {
   const briefing=['news','events'].includes(name),pageScript=briefing?`robot-${name}-page.js`:'robot-pages.js';
   await write(`${name}.html`,`<!doctype html><html lang="ko" data-default-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${title} | 로봇 모니터</title><link rel="icon" href="data:,"><link rel="stylesheet" href="styles.css">${name==='events'?'<link rel="stylesheet" href="events.css">':''}<script src="theme.js"></script></head><body class="app ${name==='events'?'events-page':''}">${header.replace('<span id="status-text">자료 구성 예정</span>','')}<main class="robot-page" id="robot-page" data-page="${name}"><p>자료를 불러오는 중입니다.</p></main><script type="module" src="${pageScript}"></script></body></html>`);
@@ -290,5 +297,3 @@ for(const file of [...js,...(await entries(out)).filter(p=>/\.html$/.test(p.path
 }
 await write('robots.txt','User-agent: *\nDisallow: /\n');
 console.log(JSON.stringify({robotStocks:stocks.length,capEok:cap,history:details.filter(x=>x.value?.history?.length).length,financials:stocks.filter(s=>s.f?.rev!=null).length,revision}));
-
-
