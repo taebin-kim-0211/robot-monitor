@@ -6,7 +6,7 @@ import { getJson, fetchRealtime, fetchDaily, fetchFinance, fetchIndexRealtime, m
 import { returnBases, financeMetrics, normalizeQuote } from '../public/lib/calc.js';
 import { krxDate } from '../public/lib/sector-index.js';
 import { historicalMarket,filterStockHistory,filterStockFinance } from '../src/robot-history.mjs';
-import {fetchTurnover} from '../src/robot-turnover.mjs';
+import {robotTurnoverLoader} from '../src/robot-turnover.mjs';
 import {fetchMainlandStock,tradingCurrencyFinance,financeIssue} from '../src/robot-global.mjs';
 import { buildRobotNews } from './build-robot-news.mjs';
 import { applyRobotQuoteMotion } from './lib/robot-quote-motion.mjs';
@@ -46,11 +46,12 @@ for (const stock of members.stocks) {
 console.log(`Verified name/code and market cap for all ${ids.length} requested stocks.`);
 const quotes = await fetchRealtime('KR',ids);
 date = Object.values(quotes).map(q=>krxDate(q.at)).filter(Boolean).sort().at(-1) || date;
+const turnoverLoader=robotTurnoverLoader();
 const details = await mapLimit(members.stocks,4,async stock=>{
   const [history,finance,turnover] = await Promise.all([
     fetchDaily('KR',stock.id,range),
     fetchFinance('KR',stock.id).catch(()=>null),
-    fetchTurnover(stock.id),
+    turnoverLoader.load(stock.id),
   ]);
   return {history:history.map(bar=>({...bar,...turnover.get(bar.date)})),finance};
 });
@@ -140,6 +141,7 @@ for(const [kind,file,benchmark] of [['KR','domestic-market','KOSPI'],['GL','over
 }
 const sectorStocks=Object.fromEntries(stocks.map(s=>[s.id,{cap:s.q.capKrw,p:s.q.p,history:histories[s.id]}]));
 await write('data/sectors.json',{generatedAt:now.toISOString(),membershipAsOf:members.asOf,
+  turnoverBackup:[...turnoverLoader.backupCodes],
   groups:[{id:'security',name:'국내 로봇주',reference:`사용자 지정 국내 ${ids.length}종목`,asOf:members.asOf,stocks:domesticStocks.map(s=>({code:s.id,name:s.name}))},
   {id:'overseas',name:'해외 로봇주',reference:overseas.map(s=>s.name).join('·')+', 현지 통화 수익률. 각 종목 상장 이후만 포함',asOf:members.asOf,stocks:stocks.filter(s=>s.kind==='GL').map(s=>({code:s.id,name:s.name}))}],stocks:sectorStocks,benchmarks});
 await write('data/subsectors.json',createSubsectorData(classification,stocks,sectorStocks,benchmarks,now));

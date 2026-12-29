@@ -55,15 +55,38 @@ function fromRelay(relay) {
   return out;
 }
 
+export function regularNaverRows(data) {
+  if (!Array.isArray(data)) return [];
+  const numeric = value => value == null || value === '' ? null : Number(String(value).replaceAll(',', ''));
+  return data.flatMap(r => {
+    const date = r.localTradedAt?.slice(0,10), close = numeric(r.closePriceRaw ?? r.closePrice);
+    const volume = numeric(r.accumulatedTradingVolumeRaw ?? r.accumulatedTradingVolume);
+    const change = numeric(r.fluctuationsRatioRaw ?? r.fluctuationsRatio);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !(close > 0) || !Number.isSafeInteger(volume) || volume < 0) return [];
+    return [{ date, close, volume, dayChange: Number.isFinite(change) ? change : null }];
+  }).sort((a,b) => b.date.localeCompare(a.date));
+}
+
 export async function buildRobotWarningBoard({ stocks, relay, histories, benchmarks, indices, now = Date.now() }) {
   const today = marketDay(now), sessions = krxSessions(today);
   const byMarket = Object.fromEntries(benchmarks.filter(b => b.kind === 'KR').map(b => [b.id, b.history.slice(-300)]));
   const cutoffs = Object.fromEntries(Object.keys(byMarket).map(market => [market,
     sessions.filter(d => d <= lastClosedDate(now, indices[market])).at(-1)]));
   const current = relay?.officialDate === today ? relay : null;
+  let daumFailures = 0;
+  async function regularBars(stock) {
+    if (daumFailures < 6) {
+      try {
+        const rows = await fetchKrxDailyCloses(stock.code);
+        if (rows.length) return rows;
+      } catch { daumFailures++; }
+    }
+    const fallback = await getJson('https://m.stock.naver.com/api/stock/' + stock.code + '/price?pageSize=60&page=1', { attempts: 1 });
+    return regularNaverRows(fallback);
+  }
   const [notices, prices, checks] = await Promise.all([
     resolveMarketWarningNotices(today, now),
-    mapLimit(stocks, 6, s => fetchKrxDailyCloses(s.code)),
+    mapLimit(stocks, 6, regularBars),
     mapLimit(stocks, 5, async stock => {
       const basic = await getJson('https://m.stock.naver.com/api/stock/' + stock.code + '/basic', { attempts: 1 });
       if (basic?.itemCode !== stock.code || !basic.stockName) throw new Error('종목 정보 확인 대기');
@@ -79,6 +102,18 @@ export async function buildRobotWarningBoard({ stocks, relay, histories, benchma
   const [transitions, limits] = await Promise.all([
     marketTransitionNotices(official, stocks, today), collectWarningLimits(official, stocks, today)
   ]);
+  // Only a dated KRX daily limit is eligible. A theoretical 30% move is
+  // not interchangeable with the exchange's adjusted reference price.
+  await mapLimit(stocks.filter(s => !limits[s.id] && s.q?.at && Number.isFinite(Date.parse(s.q.at)) &&
+      marketDay(Date.parse(s.q.at)) === today && (transitions[s.id] ||
+        officialForStock(s, official, today, []).active.length)), 4, async stock => {
+    const data = await getJson('https://m.stock.naver.com/api/stock/' + stock.code + '/integration', {attempts:1});
+    if (data.itemCode !== stock.code || !Array.isArray(data.totalInfos)) return;
+    const entry = data.totalInfos.find(info => info.key === '상한가' && info.code === 'upperLimitPrice');
+    const price = Number(String(entry?.value || '').replaceAll(',', ''));
+    if (Number.isSafeInteger(price) && price >= stock.q.p && price > 0 && stock.q.previousClose > 0 &&
+        price > stock.q.previousClose) limits[stock.id] = { date: today, price };
+  });
   const closes = {};
   for (const [i, stock] of stocks.entries()) {
     const { id, market } = stock;
@@ -104,6 +139,7 @@ export async function buildRobotWarningBoard({ stocks, relay, histories, benchma
     result.stocks[id] = decisionRow({ official: status, regular, history: histories[id].slice(-300),
       benchmark, today, cutoff, sessions, fallback });
   }
+  console.log('Regular prices collected', Object.keys(closes).length, 'Daum errors', daumFailures);
   console.log('Robot KRX warnings', direct ? 'KIND' : 'relay', Object.keys(result.stocks).length,
     'complete', Object.values(result.stocks).filter(r => r.official.complete).length,
     'transitions', Object.keys(transitions).length, 'limits', Object.keys(limits).length);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseTurnover, fetchTurnover} from '../src/robot-turnover.mjs';
+import {parseTurnover, fetchTurnover, savedTurnover} from '../src/robot-turnover.mjs';
 import {historicalMarket} from '../src/robot-history.mjs';
 
 test('uses integrated value only after NXT launch; pre-launch KRX remains complete',()=>{
@@ -35,4 +35,16 @@ test('daily aggregation excludes prelisting and never carries turnover across mi
  const {bars}=historicalMarket(stocks,histories,['2026-12-01','2026-12-02','2026-12-03']);
  assert.deepEqual(bars.map(b=>[b.turnover,b.turnoverCount]),[[4,1],[3,2],[null,0]]);
  assert.equal(bars[2].cap,210);
+});
+
+test('partial trading day and wrong venue are excluded from turnover restore',()=>{
+ const bar={turnover:50,turnoverVenue:'integrated'};
+ const data={generatedAt:'2026-12-28T01:30:00Z',stocks:{a:{history:[
+  {...bar,date:'2026-12-23',turnoverVenue:'KRX-pre-NXT'},
+  {...bar,date:'2026-12-24'}, {...bar,date:'2026-12-28'},
+ ]}}};
+ const amounts=savedTurnover(data,'a');
+ assert.deepEqual([...amounts.keys()],['2026-12-24']);
+ assert.equal(savedTurnover(data,'a',[{date:'2026-12-28',totalAccTradePrice:4e8}]).get('2026-12-28').turnover,4);
+ assert.throws(()=>savedTurnover(data,'b'),/No verified turnover/);
 });

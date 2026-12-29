@@ -42,3 +42,60 @@ export async function fetchTurnover(code, {request = fetch} = {}) {
   }
   throw Error(`Incomplete turnover pagination: ${code}`);
 }
+
+// Only reuse dated final amounts, never a same-day intraday total or a ratio.
+// A fresh short series can patch a failed full-history request.
+export function savedTurnover(snapshot, code, recent = []) {
+  const end = new Date(Date.parse(snapshot.generatedAt) + 9*3600000).toISOString();
+  const day = end.slice(0,10);
+  const saved = snapshot.stocks?.[code]?.history || [];
+  const amounts = new Map();
+  for (const { date, turnover, turnoverVenue } of saved) {
+    if (date > day || (date === day && end.slice(11,16) < '20:10')) continue;
+    if (!Number.isFinite(turnover) || turnover < 0) continue;
+    if (turnoverVenue === 'integrated' || (date < nxtLaunch && turnoverVenue === 'KRX-pre-NXT')) {
+      amounts.set(date, {date,turnover,turnoverVenue});
+    }
+  }
+  for (const bar of parseTurnover(recent)) if (bar.turnover != null) amounts.set(bar.date,bar);
+  if (!amounts.size) throw Error('No verified turnover for '+code);
+  return amounts;
+}
+
+export function robotTurnoverLoader(request=fetch) {
+  let cached, failures = 0, smallFailures = 0;
+  const backupCodes = new Set();
+  const url = 'https://taebin-kim-0211.github.io/robot-monitor/robot/data/sectors.json';
+  const archive = async () => {
+    const response = await request(url, {cache:'no-store',signal:AbortSignal.timeout(45000)});
+    if (!response.ok) throw Error('Published turnover HTTP '+response.status);
+    const data = await response.json();
+    if (!data.stocks || !Number.isFinite(Date.parse(data.generatedAt))) throw Error('Invalid published robot history');
+    console.log('Reusing same-date verified turnover from',data.generatedAt);
+    return data;
+  };
+  async function load(code) {
+    if (failures < 4) {
+      try { return await fetchTurnover(code, {request}); }
+      catch (error) {
+        failures++;
+        console.warn('Full turnover lookup failed', code, error.cause?.code || error.message);
+      }
+    }
+    cached ??= archive();
+    const recent = async () => {
+      if (smallFailures >= 4) return [];
+      try {
+        const r = await request('https://finance.daum.net/api/quote/A'+code+'/days?symbolCode=A'+code+'&page=1&perPage=60',
+          {headers:{'User-Agent':'Mozilla/5.0',Referer:'https://finance.daum.net/quotes/A'+code},signal:AbortSignal.timeout(6000)});
+        const rows = r.ok && (await r.json()).data;
+        if (!Array.isArray(rows)) throw Error('Recent turnover unavailable');
+        return rows;
+      } catch { smallFailures++; return []; }
+    };
+    const [previous,rows]=await Promise.all([cached,recent()]);
+    backupCodes.add(code);
+    return savedTurnover(previous,code,rows);
+  }
+  return {load,backupCodes};
+}

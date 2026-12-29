@@ -75,7 +75,7 @@ export function warningPriceView(row, quote, indexQuote, now = Date.now(), snaps
   const previous = basis?.date === today && basis.previousDate === closed?.date ? closed : null;
   const anchors = aggregate?.alertBases ?? (intraday ? previous?.nextAlertBases : null);
   if (!intraday && basis?.date === today && basis.tradingSession && closed?.date !== today) {
-    const checks = basis.checks.map(rule => {
+    const checks = (basis.checks || []).map(rule => {
       const anchor = previous?.nextAlertBases?.[rule.days];
       const prior = anchor?.date && anchor.date === rule.baseDate ? anchor.close : null;
       return { ...rule, prior, cutoffPrice: usablePrice(prior) ? Math.ceil(prior * (100 + rule.threshold) / 100) : null,
@@ -108,7 +108,7 @@ export function warningPriceView(row, quote, indexQuote, now = Date.now(), snaps
     const base = closed.annualBases?.[annual?.baseDate];
     return { prices: { ...settled, close,
       high15: aggregate?.high14 == null ? Math.max(close, settled.high15 || 0) : Math.max(close, aggregate.high14),
-      checks: settled.checks.map(rule => evaluateWarningRule(rule, close, anchors?.[rule.days])),
+      checks: (settled.checks || []).map(rule => evaluateWarningRule(rule, close, anchors?.[rule.days])),
       annual: annualComparison(close, base, annual?.indexReturn) },
     priorHigh14: aggregate?.high14, intraday: false, liveQuote, kiwoomClose: true };
   }
@@ -116,7 +116,7 @@ export function warningPriceView(row, quote, indexQuote, now = Date.now(), snaps
   const validIndex = intraday ? freshRegular(indexQuote, now) :
     indexQuote?.st === "CLOSE" && Number.isFinite(indexAt) && localDay(indexAt) === basis.date;
   const index = validIndex ? indexQuote.p : null;
-  const checks = basis.checks.map(rule => {
+  const checks = (basis.checks || []).map(rule => {
     const anchor = anchors?.[rule.days] ?? previous?.nextAlertBases?.[rule.days];
     if (basis.tradingSession && (!usablePrice(anchor?.close) || anchor.date !== rule.baseDate)) {
       return { ...rule, prior: null, result: null, pricePass: null, cutoffPrice: null, indexReturn: null };
@@ -198,7 +198,7 @@ export function marketWarningBadge(feed, id, now = Date.now(), quote = null, ind
   const observed = view.intraday ? snapshot?.live?.date === day ? snapshot.live.alertBases :
     snapshot?.closed?.date === view.activeBasis?.previousDate ? snapshot?.closed?.nextAlertBases : null :
     snapshot?.closed?.date === day ? snapshot.closed.alertBases : null;
-  const valid = prices.checks.filter(r => ids.includes(r.id) && usablePrice(r.cutoffPrice) && Number.isFinite(r.result)
+  const valid = (prices.checks || []).filter(r => ids.includes(r.id) && usablePrice(r.cutoffPrice) && Number.isFinite(r.result)
     && usablePrice(observed?.[r.days]?.close) && observed[r.days].date === r.baseDate);
   const routes = announced ? watch.rules : valid.map(r => ({ id: r.id, high: false }));
   const levelsToCheck = routes.flatMap(route => {
@@ -245,7 +245,7 @@ function approvalLine(row) {
 
 export function warningActions(prices, market) {
   if (!prices || !usablePrice(prices.close)) return { nearest: null, hit: [], additional: [], complete: false };
-  const candidates = prices.checks.map(rule => ({ ...rule, passed: rule.pricePass,
+  const candidates = (prices.checks || []).map(rule => ({ ...rule, passed: rule.pricePass,
     text: `${rule.days}거래일 +${rule.threshold}%`, accounts: !rule.multiple }));
   if (prices.annual) candidates.push({ ...prices.annual, passed: prices.annual.excess >= 200,
     text: "1년 지수 대비 +200%p", accounts: true });
@@ -275,7 +275,7 @@ function warningEstimate(view, market, official, snapshot) {
   const repeatDays = Array.isArray(history) ? new Set(history.map(item => item.effective)).size : null;
   const repeat = repeatDays === null ? "주의 이력 5일 필요" : repeatDays < 5
     ? `주의 이력 ${repeatDays}/5일 미달` : `주의 이력 ${repeatDays}일, 인정 일수 확인`;
-  const applicable = prices?.checks.map(rule => ({ ...rule, text: `${rule.days}거래일 +${rule.threshold}%`,
+  const applicable = prices?.checks?.map(rule => ({ ...rule, text: `${rule.days}거래일 +${rule.threshold}%`,
     other: rule.multiple ? "급등 유형" : "계좌 집중 확인 불가" })) || [];
   const repeatRule = applicable.find(rule => rule.id === "mediumAccounts");
   if (repeatRule) applicable.push({ ...repeatRule, id: "repeat", other: repeat });
@@ -407,7 +407,7 @@ function priceTable(prices, intraday, pending) {
   const high = prices.high15 == null ? "확인 불가" : `${won(prices.high15)}${close >= prices.high15 ? " (최고가)" : ""}`;
   const target = value => value == null ? "—" : `${won(value)}${usablePrice(close) && value > close ?
     `<span class="warning-muted">필요 ${fmtPct(gap(close, value), 2)}</span>` : ""}`;
-  const lines = prices.checks.map(check => {
+  const lines = (prices.checks || []).map(check => {
     const change = check.result === null ? "자료 없음" : fmtPct(check.result, 2);
     const index = check.multiple ? (check.indexReturn == null ? "자료 없음" :
       `${fmtPct(check.indexReturn, 2)} × ${check.multiple}배 / ${check.indexPass ? "충족" : "미충족"}`) : "계좌 자료 필요";

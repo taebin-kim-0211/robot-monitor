@@ -29,8 +29,31 @@ const autonomy=subsectors.groups.find(g=>g.id==='autonomy');
 assert.deepEqual(autonomy.ids,['424960','370090','475040','118990','054450','298830','464080']);
 assert.deepEqual(snapshot.stocks.filter(s=>s.seg==='autonomy').map(s=>s.id),autonomy.ids);
 assert.ok(!autonomy.reference && autonomy.label==='자율주행');
-const [prevDay,day]=subsectors.dates.slice(-2);
-const latest=autonomy.bars.at(-1);
+const recovery=Boolean(sectors.turnoverBackup?.length);
+const verifiedIndex=recovery ? subsectors.groups.at(-1).bars.findLastIndex(b=>b[6]===ids.length && b[5]===ids.length) : subsectors.dates.length-1;
+assert.ok(verifiedIndex>0 && verifiedIndex>=subsectors.dates.length-10,'Missing recent verified integrated turnover');
+const [prevDay,day]=subsectors.dates.slice(verifiedIndex-1,verifiedIndex+1);
+if(recovery) {
+ console.log('Turnover history fallback stocks',sectors.turnoverBackup.length,'verified through',day);
+ for(const group of subsectors.groups) for(let i=verifiedIndex+1;i<subsectors.dates.length;i++) {
+   const amounts=group.ids.map(id=>sectors.stocks[id].history.find(p=>p.date===subsectors.dates[i])?.turnover).filter(Number.isFinite);
+   const bar=group.bars[i];
+   assert.equal(bar[4],amounts.length);
+   assert.equal(bar[6],amounts.length);
+   assert.equal(bar[3],amounts.length?amounts.reduce((s,n)=>s+n,0):null);
+ }
+}
+// Still verify the latest price index even when today's turnover is unavailable.
+if (verifiedIndex !== subsectors.dates.length-1) {
+ const [prev,last]=subsectors.dates.slice(-2);
+ const changes=autonomy.ids.map(id=>{
+   const h=sectors.stocks[id].history;
+   return 100*(h.find(p=>p.date===last).close/h.find(p=>p.date===prev).close-1);
+ });
+ assert.equal(autonomy.bars.at(-1)[1],7);
+ assert.ok(Math.abs(autonomy.bars.at(-1)[0]-changes.reduce((s,v)=>s+v,0)/7)<1e-8);
+}
+const latest=autonomy.bars[verifiedIndex];
 const observations=autonomy.ids.map(id=>{
   const series=sectors.stocks[id].history;
   const today=series.find(p=>p.date===day),prior=series.find(p=>p.date===prevDay);
@@ -42,7 +65,7 @@ assert.equal(latest[1],7);
 assert.equal(latest[6],7);
 assert.ok(Math.abs(latest[0]-observations.reduce((sum,p)=>sum+p.ret,0)/7)<1e-8);
 assert.ok(Math.abs(latest[3]-observations.reduce((sum,p)=>sum+p.amount,0))<0.01);
-console.log('Autonomy verified',day,latest,'cap',autonomy.caps.at(-1),'first date',subsectors.dates[autonomy.bars.findIndex(row=>row[5]===7)]);
+console.log('Autonomy verified',day,latest,'cap',autonomy.caps[verifiedIndex],'first date',subsectors.dates[autonomy.bars.findIndex(row=>row[5]===7)]);
 const autonomyScript=readFileSync(new URL('../dist/robot/robot-pages.js',import.meta.url),'utf8');
 assert.ok(autonomyScript.includes('subsectors.html?focus=autonomy')&&autonomyScript.includes('index.html?subsector=autonomy'));
 const subsectorPage=readFileSync(new URL('../dist/robot/subsectors.html',import.meta.url),'utf8');
@@ -64,7 +87,8 @@ assert.ok(Math.abs(sum-history.bars.at(-1).cap)<0.01);
 assert.ok(history.bars.length>700,'Domestic history must cover more than three years');
 const recentTurnover=history.bars.filter(b=>!b.live).slice(-60);
 assert.equal(recentTurnover.length,60,'Recent daily turnover must retain its calendar');
-assert.ok(recentTurnover.at(-1).turnoverCount===recentTurnover.at(-1).listed,'Latest completed turnover must cover every listed member');
+const lastComplete=recovery ? recentTurnover.findLast(b=>b.turnoverCount===b.listed) : recentTurnover.at(-1);
+assert.ok(lastComplete && lastComplete.turnoverCount===lastComplete.listed && lastComplete.date>=recentTurnover.at(-10).date,'Verified turnover must cover every listed member');
 // Missing integrated source data is an explicit gap, never a KRX substitute.
 // Check provenance and reconcile every recent aggregate to the source rows.
 for(const id of ids)for(const row of sectors.stocks[id].history){
@@ -139,7 +163,7 @@ assert.ok(hwashin.status.includes('미확인') && hwashin.sources.length>=2);
 assert.ok(snapshot.stocks.some(s=>s.kind==='KR'&&s.id===hwashin.stockId&&s.name===hwashin.name));
 const structure=subsectors.groups.find(g=>g.id==='structure');
 assert.ok(structure.ids.includes(hwashin.stockId));
-const lastComplete=recentTurnover.at(-1);
+
 const hwashinBar=sectors.stocks[hwashin.stockId].history.find(p=>p.date===lastComplete.date);
 if(lastComplete.constituents[hwashin.stockId]!=null){
  assert.ok(Number.isFinite(hwashinBar?.turnover));

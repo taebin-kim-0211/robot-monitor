@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { combineRobotWarnings } from '../public/lib/robot-alert-feed.js';
-import { decisionRow } from '../scripts/lib/robot-warning-board.mjs';
+import { decisionRow, regularNaverRows } from '../scripts/lib/robot-warning-board.mjs';
 import { kosdaqPriceBelow } from '../public/lib/market-warnings.js';
 import { parseHaltPreview, parseDangerHaltPreview, parseEscalationPreview } from '../src/warning-transitions.mjs';
 import { marketWarningBoard, priceProximity, priceDistance } from "../public/lib/warning-board.js";
@@ -148,4 +148,27 @@ test('KIND transition parsers validate the date, document and relevant price rul
     source.replace('70804','70805'),'danger',day);
   assert.deepEqual(preview.rules,[{days:3,percent:45,multiple:5}]);
   assert.equal(preview.until,'2027-01-08');
+});
+
+test('halt preview remains visible when the quote provider omits comparison periods', () => {
+  const row = fixture();
+  delete row.intraday.checks;
+  delete row.prices.checks;
+  const preview = { source:source.replace('70804','70835'), date:day,
+    baseDate:before.at(-1), possibleHaltDate:'2026-12-30' };
+  row.official.active[0].level = 'danger';
+  row.official.transitions = { dangerHaltPreview:preview };
+  const input = report({ a:row, b:{official:official()} });
+  const result = marketWarningBoard([stock('a'),stock('b')],input,{},null,stamp);
+  assert.equal(result.active[0].haltCheck.price,26850);
+  assert.equal(result.active[0].proximity.state,'unknown');
+  assert.equal(result.watch.length,1);
+});
+
+test('fallback keeps actual daily regular closes, zero volume and missing values distinct',()=>{
+  assert.deepEqual(regularNaverRows([
+    {localTradedAt:day,closePrice:'26,800',accumulatedTradingVolume:'1,234',fluctuationsRatio:'-2.30'},
+    {localTradedAt:'2026-12-28',closePrice:'27,000',accumulatedTradingVolume:'0'},
+    {localTradedAt:'2026-12-24',closePrice:'25,000'},
+  ]),[{date:day,close:26800,volume:1234,dayChange:-2.3},{date:'2026-12-28',close:27000,volume:0,dayChange:null}]);
 });

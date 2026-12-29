@@ -40,7 +40,7 @@ function sourceLink(source, text, description) {
 }
 
 function decisionCell(kind, title, decision, reference, fallback,
-  { shared, next, source, explanation, label = "", limit } = {}) {
+  { shared, next, source, explanation, label = "", limit, effective } = {}) {
   const price = decision?.price;
   const above = limit?.date && decision?.date === limit.date && Number.isFinite(limit.price) &&
     limit.price > 0 && Number.isFinite(price) && price > limit.price;
@@ -62,6 +62,7 @@ function decisionCell(kind, title, decision, reference, fallback,
     ${explanation ? `title="${esc(explanation)}"` : ""}>
     <span class="alerts-target-label">${title}</span>
     <div class="alerts-value">${dates || note ? `<span class="alerts-hint">${dates}${note ? `<span class="alerts-qualifier">${note}</span>` : ""}</span>` : ""}${decision ? value : "—"}</div>
+    ${effective ? `<small class="release-effective">${time(effective)} 해제 가능</small>` : ""}
   </td>`;
 }
 
@@ -82,10 +83,7 @@ function releaseCells({ stock, first, schedule, releaseCheck: check, comparison 
   const explanation = [check?.date && `${check.date} 종가 판단`,
     effective && `${effective} 해제 가능`].filter(Boolean).join(", ");
   const fallback = check ? "산정 대기" : esc(release?.text || "공시 대기");
-  const cellHtml = cell(decision, fallback, { next, explanation });
-  if (!effective) return cellHtml;
-  const hint = '<small class="release-effective">' + time(effective) + ' 해제 가능</small>';
-  return cellHtml.replace(/<\/td>$/, hint + "</td>");
+  return cell(decision, fallback, { next, explanation, effective });
 }
 
 function haltCell({ stock, first, haltCheck: check, comparison, upperLimit, escalation }, shared) {
@@ -212,7 +210,7 @@ function render() {
   const board = marketWarningBoard(snapshot.stocks, warnings, snapshot.indices, shortHeat);
   const checkedAt = warnings?.officialCheckedAt ?? warnings?.checkedAt;
   const closeDate = [...board.active, ...board.watch].map(row => row.officialClose?.date || "").sort().at(-1);
-  const scope = [`국내 보안주 ${board.total}종목`, closeDate ? `${closeDate} KRX 종가, 다음 금융` : null,
+  const scope = [`국내 보안주 ${board.total}종목`, closeDate ? `${closeDate} KRX 종가` : null,
     board.verified ? `KRX 공시 ${fmtKst(checkedAt)} 조회` : "최신 KRX 공시 확인 대기",
     board.verified && warnings.supplementCheckedAt ? `추가 종목 ${fmtKst(warnings.supplementCheckedAt)} 조회` : null].filter(Boolean).join(" / ");
   if ($("#alerts-scope").textContent !== scope) $("#alerts-scope").textContent = scope;
